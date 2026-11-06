@@ -9,7 +9,7 @@ type Props = {
 
 export function SourceConsensus({ quote }: Props) {
   return (
-    <div className="panel p-6 sm:p-7">
+    <div className="panel p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">Source consensus</p>
@@ -31,7 +31,7 @@ export function SourceConsensus({ quote }: Props) {
         {quote.sources.map((s) => (
           <div
             key={s.source}
-            className="flex items-center justify-between rounded-[14px] border border-[var(--line)] bg-white/55 px-4 py-3"
+            className="flex items-center justify-between rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
           >
             <div>
               <p className="font-semibold">{s.source}</p>

@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { aggregateQuote } from "@/lib/market";
+import { cacheJson, jsonError, readSymbolParam, tooMany } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
-  const symbol = request.nextUrl.searchParams.get("symbol")?.trim().toUpperCase();
-  if (!symbol) {
-    return NextResponse.json({ error: "symbol is required" }, { status: 400 });
-  }
+  const limited = tooMany(request, "quote", 60);
+  if (limited) return limited;
 
-  const quote = await aggregateQuote(symbol);
-  if (!quote) {
-    return NextResponse.json({ error: `No data found for ${symbol}` }, { status: 404 });
-  }
+  const parsed = readSymbolParam(request);
+  if ("error" in parsed) return parsed.error;
 
-  return NextResponse.json(quote);
+  const quote = await aggregateQuote(parsed.symbol);
+  if (!quote) return jsonError(`No data found for ${parsed.symbol}`, 404);
+
+  return cacheJson(quote, 15);
 }

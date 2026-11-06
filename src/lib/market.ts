@@ -1,4 +1,11 @@
 import type { Candle, NewsItem, Quote, SourceQuote, SourceStatus } from "@/lib/types";
+import {
+  isValidSymbol,
+  parseHistoryInterval,
+  parseHistoryRange,
+  safeHttpUrl,
+} from "@/lib/security";
+import { getOrFetchWithCache } from "@/lib/market-cache";
 
 const YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart";
 const YAHOO_CHART_MIRROR = "https://query2.finance.yahoo.com/v8/finance/chart";
@@ -16,6 +23,15 @@ const headers = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
   Accept: "application/json,text/plain,*/*",
 };
+
+type OutboundInit = RequestInit & { next?: { revalidate?: number } };
+
+function outbound(url: string, init: OutboundInit = {}) {
+  return fetch(url, {
+    ...init,
+    headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
+  });
+}
 
 function num(value: unknown, fallback = 0): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -45,13 +61,119 @@ function cryptoIdFromSymbol(symbol: string): string | null {
     UNI: "uniswap",
     ATOM: "cosmos",
     NEAR: "near",
+    APT: "aptos",
+    ARB: "arbitrum",
+    OP: "optimism",
+    SUI: "sui",
+    SEI: "sei-network",
+    TON: "the-open-network",
+    TRX: "tron",
+    SHIB: "shiba-inu",
+    PEPE: "pepe",
+    WIF: "dogwifcoin",
+    BONK: "bonk",
+    AAVE: "aave",
+    MKR: "maker",
+    CRV: "curve-dao-token",
+    LDO: "lido-dao",
+    ENA: "ethena",
+    FET: "fetch-ai",
+    RENDER: "render-token",
+    INJ: "injective-protocol",
+    TIA: "celestia",
+    FIL: "filecoin",
+    ICP: "internet-computer",
+    HBAR: "hedera-hashgraph",
+    ALGO: "algorand",
+    XLM: "stellar",
+    ETC: "ethereum-classic",
+    BCH: "bitcoin-cash",
+    STX: "blockstack",
+    IMX: "immutable-x",
+    GRT: "the-graph",
+    SAND: "the-sandbox",
+    MANA: "decentraland",
+    AXS: "axie-infinity",
+    FLOW: "flow",
+    EGLD: "elrond-erd-2",
+    KAS: "kaspa",
+    TAO: "bittensor",
+    WLD: "worldcoin-wld",
+    JUP: "jupiter-exchange-solana",
+    PYTH: "pyth-network",
+    ONDO: "ondo-finance",
+    PENDLE: "pendle",
+    RUNE: "thorchain",
+    USDT: "tether",
+    USDC: "usd-coin",
+    DAI: "dai",
+    HYPE: "hyperliquid",
+    BERA: "berachain-bera",
+    MOVE: "movement",
+    EIGEN: "eigenlayer",
+    ETHFI: "ether-fi",
+    MORPHO: "morpho",
+    RAY: "raydium",
+    ORCA: "orca",
+    JASMY: "jasmycoin",
+    RNDR: "render-token",
+    AKT: "akash-network",
+    AR: "arweave",
+    XMR: "monero",
+    LUNC: "terra-luna",
+    FLOKI: "floki",
+    MEME: "memecoin-2",
+    POPCAT: "popcat",
+    NOT: "notcoin",
+    MANTA: "manta-network",
+    METIS: "metis-token",
+    LPT: "livepeer",
+    MINA: "mina-protocol",
+    CFX: "conflux-token",
+    VIRTUAL: "virtual-protocol",
+    WBTC: "wrapped-bitcoin",
+    STETH: "staked-ether",
+    WETH: "weth",
+    FDUSD: "first-digital-usd",
+    PYUSD: "paypal-usd",
+    THETA: "theta-token",
+    FTM: "fantom",
+    CRO: "crypto-com-chain",
+    OKB: "okb",
+    LEO: "leo-token",
+    QNT: "quant-network",
+    EOS: "eos",
+    XTZ: "tezos",
+    ZEC: "zcash",
+    COMP: "compound-governance-token",
+    SNX: "havven",
+    "1INCH": "1inch",
+    ENS: "ethereum-name-service",
+    APE: "apecoin",
+    GALA: "gala",
+    CHZ: "chiliz",
+    CAKE: "pancakeswap-token",
+    SUSHI: "sushi",
+    DYDX: "dydx-chain",
+    GMX: "gmx",
+    JTO: "jito-governance-token",
+    STRK: "starknet",
+    MNT: "mantle",
+    BLUR: "blur",
   };
   return map[base] ?? null;
 }
 
 function binancePair(symbol: string): string | null {
   const base = symbol.toUpperCase().replace(/-USD$|-USDT$/, "");
-  const supported = ["BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "AVAX", "DOT", "LINK", "BNB", "LTC", "UNI", "ATOM", "NEAR"];
+  const supported = [
+    "BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "AVAX", "DOT", "LINK", "BNB", "LTC", "UNI", "ATOM", "NEAR",
+    "APT", "ARB", "OP", "SUI", "SEI", "TRX", "SHIB", "PEPE", "WIF", "BONK", "AAVE", "MKR", "CRV", "LDO",
+    "FET", "INJ", "TIA", "FIL", "ICP", "ALGO", "XLM", "ETC", "BCH", "STX", "IMX", "GRT", "SAND", "MANA",
+    "AXS", "FLOW", "EGLD", "WLD", "JUP", "PYTH", "RUNE", "TON", "ENA", "PENDLE", "RENDER", "TAO", "HYPE",
+    "FLOKI", "NOT", "ORDI", "ARKM", "W", "STRK", "MANTA", "ALT", "PIXEL", "PORTAL", "JTO", "DYDX", "GMX",
+    "CAKE", "SUI", "ORDI",
+  ];
   if (!supported.includes(base)) return null;
   return `${base}USDT`;
 }
@@ -59,7 +181,7 @@ function binancePair(symbol: string): string | null {
 async function yahooChartQuote(symbol: string, host: string, label: string): Promise<SourceQuote | null> {
   try {
     const chartUrl = `${host}/${encodeURIComponent(symbol)}?range=5d&interval=1d`;
-    const chartRes = await fetch(chartUrl, { headers, next: { revalidate: 30 } });
+    const chartRes = await outbound(chartUrl, { headers, next: { revalidate: 30 } });
     if (!chartRes.ok) return null;
     const chartData = await chartRes.json();
     const result = chartData?.chart?.result?.[0];
@@ -104,7 +226,7 @@ export async function fetchYahooQuote(symbol: string): Promise<SourceQuote | nul
 
   try {
     const url = `${YAHOO_QUOTE}?symbols=${encodeURIComponent(symbol)}`;
-    const res = await fetch(url, { headers, next: { revalidate: 30 } });
+    const res = await outbound(url, { headers, next: { revalidate: 30 } });
     if (!res.ok) return null;
     const data = await res.json();
     const q = data?.quoteResponse?.result?.[0];
@@ -140,32 +262,40 @@ export async function fetchYahooHistory(
   range = "3mo",
   interval = "1d",
 ): Promise<Candle[]> {
-  for (const host of [YAHOO_CHART, YAHOO_CHART_MIRROR]) {
-    try {
-      const url = `${host}/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=false`;
-      const res = await fetch(url, { headers, next: { revalidate: 60 } });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const result = data?.chart?.result?.[0];
-      if (!result) continue;
-      const timestamps: number[] = result.timestamp ?? [];
-      const quote = result.indicators?.quote?.[0] ?? {};
-      const candles = timestamps
-        .map((t, i) => ({
-          time: t * 1000,
-          open: num(quote.open?.[i]),
-          high: num(quote.high?.[i]),
-          low: num(quote.low?.[i]),
-          close: num(quote.close?.[i]),
-          volume: num(quote.volume?.[i]),
-        }))
-        .filter((c) => c.close > 0);
-      if (candles.length) return candles;
-    } catch {
-      /* try next host */
+  const safeRange = parseHistoryRange(range);
+  const safeInterval = parseHistoryInterval(interval);
+  const cacheKey = `history:${symbol.toUpperCase()}:${safeRange}:${safeInterval}`;
+
+  const cached = await getOrFetchWithCache<Candle[]>(cacheKey, 120, async () => {
+    for (const host of [YAHOO_CHART, YAHOO_CHART_MIRROR]) {
+      try {
+        const url = `${host}/${encodeURIComponent(symbol)}?range=${safeRange}&interval=${safeInterval}&includePrePost=false`;
+        const res = await outbound(url, { headers, next: { revalidate: 60 } });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const result = data?.chart?.result?.[0];
+        if (!result) continue;
+        const timestamps: number[] = result.timestamp ?? [];
+        const quote = result.indicators?.quote?.[0] ?? {};
+        const candles = timestamps
+          .map((t, i) => ({
+            time: t * 1000,
+            open: num(quote.open?.[i]),
+            high: num(quote.high?.[i]),
+            low: num(quote.low?.[i]),
+            close: num(quote.close?.[i]),
+            volume: num(quote.volume?.[i]),
+          }))
+          .filter((c) => c.close > 0);
+        if (candles.length) return candles;
+      } catch {
+        /* try next host */
+      }
     }
-  }
-  return [];
+    return [];
+  });
+
+  return cached || [];
 }
 
 export async function fetchStooqQuote(symbol: string): Promise<SourceQuote | null> {
@@ -173,7 +303,7 @@ export async function fetchStooqQuote(symbol: string): Promise<SourceQuote | nul
   try {
     const ticker = symbol.includes(".") ? symbol.toLowerCase() : `${symbol.toLowerCase()}.us`;
     const url = `${STOOQ}?s=${encodeURIComponent(ticker)}&f=sd2t2ohlcv&h&e=csv`;
-    const res = await fetch(url, { headers, next: { revalidate: 30 } });
+    const res = await outbound(url, { headers, next: { revalidate: 30 } });
     if (!res.ok) return null;
     const text = await res.text();
     const lines = text.trim().split(/\r?\n/);
@@ -211,10 +341,10 @@ export async function fetchFinnhubQuote(symbol: string): Promise<SourceQuote | n
   if (!key || isCryptoSymbol(symbol) || symbol.startsWith("^")) return null;
   try {
     const [quoteRes, profileRes] = await Promise.all([
-      fetch(`${FINNHUB}/quote?symbol=${encodeURIComponent(symbol)}&token=${key}`, {
+      outbound(`${FINNHUB}/quote?symbol=${encodeURIComponent(symbol)}&token=${key}`, {
         next: { revalidate: 30 },
       }),
-      fetch(`${FINNHUB}/stock/profile2?symbol=${encodeURIComponent(symbol)}&token=${key}`, {
+      outbound(`${FINNHUB}/stock/profile2?symbol=${encodeURIComponent(symbol)}&token=${key}`, {
         next: { revalidate: 3600 },
       }),
     ]);
@@ -249,7 +379,7 @@ export async function fetchAlphaVantageQuote(symbol: string): Promise<SourceQuot
   if (!key || isCryptoSymbol(symbol) || symbol.startsWith("^") || symbol.includes("=")) return null;
   try {
     const url = `${ALPHA_VANTAGE}?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(symbol)}&apikey=${key}`;
-    const res = await fetch(url, { next: { revalidate: 60 } });
+    const res = await outbound(url, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     const data = await res.json();
     const q = data?.["Global Quote"];
@@ -285,7 +415,7 @@ export async function fetchCoinGeckoQuote(symbol: string): Promise<SourceQuote |
   if (!id) return null;
   try {
     const url = `${COINGECKO}/simple/price?ids=${id}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true`;
-    const res = await fetch(url, { headers, next: { revalidate: 30 } });
+    const res = await outbound(url, { headers, next: { revalidate: 30 } });
     if (!res.ok) return null;
     const data = await res.json();
     const row = data?.[id];
@@ -320,8 +450,8 @@ export async function fetchBinanceQuote(symbol: string): Promise<SourceQuote | n
   if (!pair) return null;
   try {
     const [priceRes, statsRes] = await Promise.all([
-      fetch(`${BINANCE}/ticker/price?symbol=${pair}`, { next: { revalidate: 15 } }),
-      fetch(`${BINANCE}/ticker/24hr?symbol=${pair}`, { next: { revalidate: 30 } }),
+      outbound(`${BINANCE}/ticker/price?symbol=${pair}`, { next: { revalidate: 15 } }),
+      outbound(`${BINANCE}/ticker/24hr?symbol=${pair}`, { next: { revalidate: 30 } }),
     ]);
     if (!priceRes.ok) return null;
     const priceData = await priceRes.json();
@@ -355,12 +485,13 @@ export async function fetchBinanceQuote(symbol: string): Promise<SourceQuote | n
 export async function searchSymbols(query: string) {
   try {
     const url = `${YAHOO_SEARCH}?q=${encodeURIComponent(query)}&quotesCount=10&newsCount=0`;
-    const res = await fetch(url, { headers, next: { revalidate: 120 } });
+    const res = await outbound(url, { headers, next: { revalidate: 120 } });
     if (!res.ok) return [];
     const data = await res.json();
     return (data.quotes ?? [])
-      .filter((q: { quoteType?: string }) =>
-        ["EQUITY", "ETF", "INDEX", "CRYPTOCURRENCY", "MUTUALFUND"].includes(q.quoteType ?? ""),
+      .filter((q: { quoteType?: string; symbol?: string }) =>
+        ["EQUITY", "ETF", "INDEX", "CRYPTOCURRENCY", "MUTUALFUND"].includes(q.quoteType ?? "") &&
+        isValidSymbol(String(q.symbol ?? "").toUpperCase()),
       )
       .map(
         (q: {
@@ -382,100 +513,120 @@ export async function searchSymbols(query: string) {
 }
 
 export async function fetchNews(symbol: string): Promise<NewsItem[]> {
-  const items: NewsItem[] = [];
+  const cacheKey = `news:${symbol.toUpperCase()}`;
+  const cached = await getOrFetchWithCache<NewsItem[]>(cacheKey, 300, async () => {
+    const items: NewsItem[] = [];
 
-  try {
-    const url = `${YAHOO_NEWS}?q=${encodeURIComponent(symbol)}&quotesCount=0&newsCount=12`;
-    const res = await fetch(url, { headers, next: { revalidate: 300 } });
-    if (res.ok) {
-      const data = await res.json();
-      for (const n of data.news ?? []) {
-        items.push({
-          source: n.publisher || "Yahoo Finance",
-          title: n.title,
-          url: n.link,
-          publishedAt: n.providerPublishTime
-            ? new Date(n.providerPublishTime * 1000).toISOString()
-            : new Date().toISOString(),
-          summary: n.summary || "",
-        });
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-
-  const key = process.env.FINNHUB_API_KEY;
-  if (key && !isCryptoSymbol(symbol)) {
     try {
-      const to = Math.floor(Date.now() / 1000);
-      const from = to - 7 * 24 * 3600;
-      const res = await fetch(
-        `${FINNHUB}/company-news?symbol=${encodeURIComponent(symbol)}&from=${new Date(from * 1000).toISOString().slice(0, 10)}&to=${new Date(to * 1000).toISOString().slice(0, 10)}&token=${key}`,
-        { next: { revalidate: 300 } },
-      );
+      const url = `${YAHOO_NEWS}?q=${encodeURIComponent(symbol)}&quotesCount=0&newsCount=12`;
+      const res = await outbound(url, { headers, next: { revalidate: 300 } });
       if (res.ok) {
         const data = await res.json();
-        for (const n of (data ?? []).slice(0, 10)) {
+        for (const n of data.news ?? []) {
+          const link = safeHttpUrl(n.link);
+          if (!link || !n.title) continue;
           items.push({
-            source: n.source || "Finnhub",
-            title: n.headline,
-            url: n.url,
-            publishedAt: new Date(n.datetime * 1000).toISOString(),
-            summary: n.summary || "",
+            source: n.publisher || "Yahoo Finance",
+            title: String(n.title).slice(0, 280),
+            url: link,
+            publishedAt: n.providerPublishTime
+              ? new Date(n.providerPublishTime * 1000).toISOString()
+              : new Date().toISOString(),
+            summary: String(n.summary || "").slice(0, 500),
           });
         }
       }
     } catch {
       /* ignore */
     }
-  }
 
-  const seen = new Set<string>();
-  return items
-    .filter((i) => {
-      const k = i.title.toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .slice(0, 12);
+    const key = process.env.FINNHUB_API_KEY;
+    if (key && !isCryptoSymbol(symbol)) {
+      try {
+        const to = Math.floor(Date.now() / 1000);
+        const from = to - 7 * 24 * 3600;
+        const res = await outbound(
+          `${FINNHUB}/company-news?symbol=${encodeURIComponent(symbol)}&from=${new Date(from * 1000).toISOString().slice(0, 10)}&to=${new Date(to * 1000).toISOString().slice(0, 10)}&token=${key}`,
+          { next: { revalidate: 300 } },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          for (const n of (data ?? []).slice(0, 10)) {
+            const link = safeHttpUrl(n.url);
+            if (!link || !n.headline) continue;
+            items.push({
+              source: n.source || "Finnhub",
+              title: String(n.headline).slice(0, 280),
+              url: link,
+              publishedAt: new Date(n.datetime * 1000).toISOString(),
+              summary: String(n.summary || "").slice(0, 500),
+            });
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const seen = new Set<string>();
+    return items
+      .filter((i) => {
+        const k = i.title.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .slice(0, 12);
+  });
+
+  return cached || [];
 }
 
 export async function aggregateQuote(symbol: string): Promise<Quote | null> {
-  const [yahoo, yahooMirror, stooq, finnhub, alpha, gecko, binance] = await Promise.all([
-    fetchYahooQuote(symbol),
-    fetchYahooMirrorQuote(symbol),
-    fetchStooqQuote(symbol),
-    fetchFinnhubQuote(symbol),
-    fetchAlphaVantageQuote(symbol),
-    fetchCoinGeckoQuote(symbol),
-    fetchBinanceQuote(symbol),
-  ]);
+  const sym = symbol.toUpperCase().trim();
+  if (!isValidSymbol(sym)) return null;
 
-  const sources = [yahoo, yahooMirror, stooq, finnhub, alpha, gecko, binance].filter(
-    Boolean,
-  ) as SourceQuote[];
-  if (!sources.length) return null;
+  return getOrFetchWithCache<Quote>(`quote:${sym}`, 15, async () => {
+    const isCrypto = isCryptoSymbol(sym);
 
-  const primary = yahoo ?? yahooMirror ?? finnhub ?? gecko ?? binance ?? stooq ?? alpha!;
-  const prices = sources.map((s) => s.price).filter((p) => p > 0);
-  const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
-  const spread =
-    prices.length > 1 ? ((Math.max(...prices) - Math.min(...prices)) / avgPrice) * 100 : 0;
+    // Smart provider dispatch: avoid querying crypto endpoints for equities and vice versa
+    const fetchPromises: Promise<SourceQuote | null>[] = isCrypto
+      ? [
+          fetchCoinGeckoQuote(sym),
+          fetchBinanceQuote(sym),
+          fetchYahooQuote(sym),
+        ]
+      : [
+          fetchYahooQuote(sym),
+          fetchYahooMirrorQuote(sym),
+          fetchStooqQuote(sym),
+          fetchFinnhubQuote(sym),
+          fetchAlphaVantageQuote(sym),
+        ];
 
-  return {
-    ...primary,
-    price: avgPrice,
-    sources,
-    consensus: {
-      average: avgPrice,
-      min: Math.min(...prices),
-      max: Math.max(...prices),
-      spreadPercent: spread,
-      count: prices.length,
-    },
-  };
+    const results = await Promise.all(fetchPromises);
+    const sources = results.filter(Boolean) as SourceQuote[];
+    if (!sources.length) return null;
+
+    const primary = sources[0];
+    const prices = sources.map((s) => s.price).filter((p) => p > 0);
+    const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
+    const spread =
+      prices.length > 1 ? ((Math.max(...prices) - Math.min(...prices)) / avgPrice) * 100 : 0;
+
+    return {
+      ...primary,
+      price: avgPrice,
+      sources,
+      consensus: {
+        average: avgPrice,
+        min: Math.min(...prices),
+        max: Math.max(...prices),
+        spreadPercent: spread,
+        count: prices.length,
+      },
+    };
+  });
 }
 
 export function listSourceCatalog(): SourceStatus[] {

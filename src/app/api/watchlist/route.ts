@@ -1,15 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { aggregateQuote } from "@/lib/market";
 import { TAPE_SYMBOLS } from "@/lib/catalog";
+import { parseSymbolList } from "@/lib/security";
+import { cacheJson, tooMany } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
-  const raw = request.nextUrl.searchParams.get("symbols");
-  const symbols = (raw ? raw.split(",") : TAPE_SYMBOLS)
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean)
-    .slice(0, 36);
+  const limited = tooMany(request, "watchlist", 30);
+  if (limited) return limited;
 
-  // Fetch in small parallel batches to avoid hammering upstream feeds.
+  const raw = request.nextUrl.searchParams.get("symbols");
+  const symbols = raw ? parseSymbolList(raw, 24) : TAPE_SYMBOLS.slice(0, 24);
+
   const batchSize = 8;
   const quotes = [];
   for (let i = 0; i < symbols.length; i += batchSize) {
@@ -18,5 +19,5 @@ export async function GET(request: NextRequest) {
     quotes.push(...results.filter(Boolean));
   }
 
-  return NextResponse.json({ quotes });
+  return cacheJson({ quotes }, 15);
 }

@@ -1,14 +1,24 @@
+"use client";
+
 import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
+import { AuthStage } from "@/components/AuthDesk";
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-6 text-center">
-      <p className="eyebrow">404</p>
-      <h1 className="brand-display mt-2 text-4xl font-semibold">Page not found</h1>
-      <p className="mt-3 text-[var(--muted)]">That link doesn’t lead anywhere in Meridian.</p>
-      <Link href="/" className="btn-primary mt-6 inline-flex">
-        Back to markets
-      </Link>
-    </main>
+    <AppShell>
+      <AuthStage>
+        <div className="panel auth-panel p-6 sm:p-8">
+          <p className="eyebrow">404</p>
+          <h1 className="brand-display mt-2 text-3xl font-semibold">Page not found</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+            That link doesn’t lead anywhere in Lumina.
+          </p>
+          <Link href="/markets" className="btn-primary mt-6 inline-flex">
+            Browse markets
+          </Link>
+        </div>
+      </AuthStage>
+    </AppShell>
   );
 }

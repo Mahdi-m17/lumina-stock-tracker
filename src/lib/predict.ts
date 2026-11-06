@@ -1,4 +1,13 @@
-import type { Candle, ModelForecast, PredictionPoint, PredictionResult } from "@/lib/types";
+import { SITE_NAME } from "@/lib/brand";
+import type {
+  Candle,
+  ForecastAgent,
+  IndicatorPoint,
+  ModelForecast,
+  NewsSentiment,
+  PredictionPoint,
+  PredictionResult,
+} from "@/lib/types";
 
 function sma(values: number[], period: number): number {
   if (values.length < period) return values[values.length - 1] ?? 0;
@@ -28,6 +37,15 @@ function rsi(values: number[], period = 14): number {
   if (losses === 0) return 100;
   const rs = gains / losses;
   return 100 - 100 / (1 + rs);
+}
+
+function stochasticK(closes: number[], period = 14): number {
+  if (closes.length < period) return 50;
+  const slice = closes.slice(-period);
+  const hi = Math.max(...slice);
+  const lo = Math.min(...slice);
+  if (hi === lo) return 50;
+  return ((slice[slice.length - 1] - lo) / (hi - lo)) * 100;
 }
 
 function linearRegression(values: number[]): { slope: number; intercept: number; r2: number } {
@@ -65,35 +83,143 @@ function stdev(values: number[]): number {
   return Math.sqrt(variance);
 }
 
+function atr(candles: Candle[], period = 14): number {
+  if (candles.length < 2) return 0;
+  const trs: number[] = [];
+  for (let i = 1; i < candles.length; i++) {
+    const c = candles[i];
+    const p = candles[i - 1];
+    trs.push(Math.max(c.high - c.low, Math.abs(c.high - p.close), Math.abs(c.low - p.close)));
+  }
+  return sma(trs, Math.min(period, trs.length));
+}
+
 function directionFrom(changePercent: number): "bullish" | "bearish" | "neutral" {
-  if (changePercent > 1) return "bullish";
-  if (changePercent < -1) return "bearish";
+  if (changePercent > 0.8) return "bullish";
+  if (changePercent < -0.8) return "bearish";
   return "neutral";
+}
+
+function mulberry32(seed: number) {
+  let t = seed >>> 0;
+  return () => {
+    t += 0x6d2b79f5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function boxMuller(rand: () => number) {
+  const u = Math.max(1e-9, rand());
+  const v = Math.max(1e-9, rand());
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function monteCarloPaths(
+  current: number,
+  dailyVol: number,
+  drift: number,
+  horizon: number,
+  paths = 400,
+  seed = 7,
+) {
+  const rand = mulberry32(seed);
+  const terminals: number[] = [];
+  for (let p = 0; p < paths; p++) {
+    let price = current;
+    for (let d = 0; d < horizon; d++) {
+      price *= 1 + drift + dailyVol * boxMuller(rand);
+      if (price < 0) price = 0;
+    }
+    terminals.push(price);
+  }
+  terminals.sort((a, b) => a - b);
+  const at = (q: number) => terminals[Math.min(terminals.length - 1, Math.floor(q * (terminals.length - 1)))];
+  return { p10: at(0.1), p50: at(0.5), p90: at(0.9) };
+}
+
+function buildAgent(
+  symbol: string,
+  horizonDays: number,
+  direction: "bullish" | "bearish" | "neutral",
+  ensembleChange: number,
+  confidence: number,
+  agreement: number,
+  rsi14: number,
+  volatility: number,
+  news: NewsSentiment | undefined,
+  mc: { p10: number; p50: number; p90: number },
+  models: ModelForecast[],
+): ForecastAgent {
+  const stance =
+    direction === "bullish" ? "constructive" : direction === "bearish" ? "cautious" : "balanced";
+  const riskFlags: string[] = [];
+  if (volatility > 0.45) riskFlags.push("Elevated realized volatility — path width is wide.");
+  if (rsi14 > 72) riskFlags.push("RSI stretched high — pullback risk in the near window.");
+  if (rsi14 < 28) riskFlags.push("RSI washed out — bounce attempts more likely, not guaranteed.");
+  if (agreement < 50) riskFlags.push("Models disagree — treat the target as a range, not a pin.");
+  if (news?.label === "bearish") riskFlags.push("Headline tape leans negative versus price models.");
+  if (news?.label === "bullish") riskFlags.push("Headline tape is constructive — can fade quickly.");
+
+  const bullishModels = models.filter((m) => m.direction === "bullish").length;
+  const bearishModels = models.filter((m) => m.direction === "bearish").length;
+
+  const tools = [
+    {
+      name: "Ensemble desk",
+      finding: `${models.length} models vote ${bullishModels} constructive / ${bearishModels} cautious with ${agreement}% agreement.`,
+    },
+    {
+      name: "Monte Carlo",
+      finding: `${horizonDays}d distribution: 10th ${mc.p10.toFixed(2)}, median ${mc.p50.toFixed(2)}, 90th ${mc.p90.toFixed(2)}.`,
+    },
+    {
+      name: "Regime scan",
+      finding: `RSI ${rsi14.toFixed(1)}, ann. vol ${(volatility * 100).toFixed(0)}%, confidence ${confidence}%.`,
+    },
+    {
+      name: "News agent",
+      finding: news
+        ? `Headline sentiment ${news.label} (${news.score}/100) from ${news.positive} up / ${news.negative} down prints.`
+        : "No headline tape attached — technical path only.",
+    },
+  ];
+
+  const move = `${ensembleChange >= 0 ? "+" : ""}${ensembleChange.toFixed(2)}%`;
+  const memo = `Desk agent on ${symbol}: ${stance} ${horizonDays}-day stance with a ${move} ensemble path and ${confidence}% confidence. ${tools[0].finding} ${news ? tools[3].finding : "News tool idle."} Use the fan, model stack, and Monte Carlo bands as a map — not a trade ticket.`;
+
+  return { stance, memo, tools, riskFlags, monteCarlo: mc };
 }
 
 export function predictPrice(
   symbol: string,
   candles: Candle[],
   horizonDays = 7,
+  newsSentiment?: NewsSentiment,
 ): PredictionResult | null {
   if (candles.length < 20) return null;
 
   const closes = candles.map((c) => c.close);
+  const volumes = candles.map((c) => c.volume || 0);
   const currentPrice = closes[closes.length - 1];
   const returns = closes.slice(1).map((c, i) => (c - closes[i]) / closes[i]);
-  const volatility = stdev(returns) * Math.sqrt(252);
+  const dailyVol = stdev(returns) || 0.01;
+  const volatility = dailyVol * Math.sqrt(252);
+  const atr14 = atr(candles, 14);
 
   const sma20 = sma(closes, 20);
   const sma50 = sma(closes, Math.min(50, closes.length));
   const ema12 = ema(closes, 12);
   const ema26 = ema(closes, 26);
   const rsi14 = rsi(closes, 14);
+  const stochK = stochasticK(closes, 14);
   const recent = closes.slice(-30);
   const { slope, intercept, r2 } = linearRegression(recent);
+  const macd = ema12 - ema26;
 
   const models: ModelForecast[] = [];
 
-  // 1) Linear trend projection
   const lrTarget = intercept + slope * (recent.length - 1 + horizonDays);
   const lrChange = ((lrTarget - currentPrice) / currentPrice) * 100;
   models.push({
@@ -102,27 +228,23 @@ export function predictPrice(
     target: lrTarget,
     changePercent: lrChange,
     confidence: Math.round(r2 * 100),
-    rationale: `Fit to last ${recent.length} sessions (R^2 ${(r2 * 100).toFixed(0)}%).`,
+    rationale: `Fit to last ${recent.length} sessions (R² ${(r2 * 100).toFixed(0)}%).`,
   });
 
-  // 2) EMA momentum
-  const macd = ema12 - ema26;
   const momentumBias = macd / currentPrice;
   const emaTarget = currentPrice * (1 + momentumBias * horizonDays * 0.35);
   const emaChange = ((emaTarget - currentPrice) / currentPrice) * 100;
   models.push({
-    name: "EMA momentum",
+    name: "MACD momentum",
     direction: directionFrom(emaChange),
     target: emaTarget,
     changePercent: emaChange,
     confidence: Math.min(90, Math.round(55 + Math.abs(momentumBias) * 4000)),
-    rationale: macd >= 0 ? "Short EMA above long EMA — upward momentum." : "Short EMA below long EMA — downward momentum.",
+    rationale: macd >= 0 ? "MACD positive — short EMA leading." : "MACD negative — short EMA trailing.",
   });
 
-  // 3) Mean reversion to SMA20
   const gap = (currentPrice - sma20) / sma20;
-  const reversion = -gap * 0.45;
-  const mrTarget = currentPrice * (1 + reversion * Math.min(1, horizonDays / 7));
+  const mrTarget = currentPrice * (1 + -gap * 0.45 * Math.min(1, horizonDays / 7));
   const mrChange = ((mrTarget - currentPrice) / currentPrice) * 100;
   models.push({
     name: "Mean reversion",
@@ -132,13 +254,12 @@ export function predictPrice(
     confidence: Math.min(85, Math.round(40 + Math.abs(gap) * 200)),
     rationale:
       Math.abs(gap) < 0.01
-        ? "Price near the 20-day average."
+        ? "Price hugging the 20-day average."
         : gap > 0
           ? "Extended above SMA20 — mild pullback bias."
           : "Discount to SMA20 — bounce bias.",
   });
 
-  // 4) RSI regime
   let rsiBias = 0;
   if (rsi14 > 70) rsiBias = -0.015 * (horizonDays / 7);
   else if (rsi14 < 30) rsiBias = 0.015 * (horizonDays / 7);
@@ -150,35 +271,161 @@ export function predictPrice(
     direction: directionFrom(rsiChange),
     target: rsiTarget,
     changePercent: rsiChange,
-    confidence: rsi14 > 70 || rsi14 < 30 ? 72 : 48,
+    confidence: rsi14 > 70 || rsi14 < 30 ? 74 : 48,
     rationale: `RSI(14) at ${rsi14.toFixed(1)} — ${rsi14 > 70 ? "overbought" : rsi14 < 30 ? "oversold" : "neutral"} regime.`,
   });
 
-  // Weighted ensemble
+  const band = stdev(closes.slice(-20)) * 2 || currentPrice * 0.02;
+  const upper = sma20 + band;
+  const lower = sma20 - band;
+  const bbPos = (currentPrice - lower) / Math.max(upper - lower, 1e-9);
+  const bbTarget = currentPrice * (1 + (0.5 - bbPos) * 0.5 * Math.min(1, horizonDays / 10));
+  const bbChange = ((bbTarget - currentPrice) / currentPrice) * 100;
+  models.push({
+    name: "Bollinger channel",
+    direction: directionFrom(bbChange),
+    target: bbTarget,
+    changePercent: bbChange,
+    confidence: Math.min(82, Math.round(45 + Math.abs(bbPos - 0.5) * 80)),
+    rationale:
+      bbPos > 0.8 ? "Near upper band — stretched upside." : bbPos < 0.2 ? "Near lower band — stretched downside." : "Inside the channel — balanced path.",
+  });
+
+  const look = Math.min(10, closes.length - 1);
+  let volUp = 0;
+  let volDown = 0;
+  for (let i = closes.length - look; i < closes.length; i++) {
+    const prev = closes[i - 1];
+    const vol = volumes[i] || 1;
+    if (closes[i] >= prev) volUp += vol;
+    else volDown += vol;
+  }
+  const volSkew = (volUp - volDown) / Math.max(volUp + volDown, 1);
+  const vwTarget = currentPrice * (1 + volSkew * 0.012 * horizonDays);
+  const vwChange = ((vwTarget - currentPrice) / currentPrice) * 100;
+  models.push({
+    name: "Volume pressure",
+    direction: directionFrom(vwChange),
+    target: vwTarget,
+    changePercent: vwChange,
+    confidence: Math.min(86, Math.round(50 + Math.abs(volSkew) * 40)),
+    rationale:
+      volSkew > 0.15
+        ? "Buying volume dominating recent sessions."
+        : volSkew < -0.15
+          ? "Selling volume heavier of late."
+          : "Volume pressure roughly balanced.",
+  });
+
+  const stochBias = ((50 - stochK) / 50) * 0.008 * horizonDays;
+  const stochTarget = currentPrice * (1 + stochBias);
+  const stochChange = ((stochTarget - currentPrice) / currentPrice) * 100;
+  models.push({
+    name: "Stochastic oscillator",
+    direction: directionFrom(stochChange),
+    target: stochTarget,
+    changePercent: stochChange,
+    confidence: stochK > 80 || stochK < 20 ? 70 : 46,
+    rationale: `%K at ${stochK.toFixed(0)} — ${stochK > 80 ? "hot" : stochK < 20 ? "washed" : "mid-range"} swing reading.`,
+  });
+
+  const drift = slope / Math.max(currentPrice, 1e-9);
+  const kalmanTarget = currentPrice * (1 + drift * horizonDays * 0.65);
+  const kalmanChange = ((kalmanTarget - currentPrice) / currentPrice) * 100;
+  models.push({
+    name: "Trend filter",
+    direction: directionFrom(kalmanChange),
+    target: kalmanTarget,
+    changePercent: kalmanChange,
+    confidence: Math.min(88, Math.round(42 + r2 * 45)),
+    rationale: "Smoothed slope carried forward as a quiet trend prior.",
+  });
+
+  if (newsSentiment) {
+    const newsBias =
+      newsSentiment.label === "bullish" ? 0.006 : newsSentiment.label === "bearish" ? -0.006 : 0;
+    const newsTarget = currentPrice * (1 + newsBias * horizonDays);
+    const newsChange = ((newsTarget - currentPrice) / currentPrice) * 100;
+    models.push({
+      name: "Headline agent",
+      direction: directionFrom(newsChange),
+      target: newsTarget,
+      changePercent: newsChange,
+      confidence: Math.min(78, 40 + Math.abs(newsSentiment.score - 50) / 2),
+      rationale: `News desk ${newsSentiment.label} (${newsSentiment.score}/100) on recent headlines.`,
+    });
+  }
+
   const weights = models.map((m) => Math.max(1, m.confidence));
   const weightSum = weights.reduce((a, b) => a + b, 0);
-  const ensembleTarget =
-    models.reduce((acc, m, i) => acc + m.target * weights[i], 0) / weightSum;
+  const ensembleTarget = models.reduce((acc, m, i) => acc + m.target * weights[i], 0) / weightSum;
   const ensembleChangePercent = ((ensembleTarget - currentPrice) / currentPrice) * 100;
+  const direction = directionFrom(ensembleChangePercent);
+  const agreeing = models.filter((m) => m.direction === direction || direction === "neutral").length;
+  const agreementPercent = Math.round((agreeing / models.length) * 100);
+
   const avgConfidence = Math.round(weights.reduce((a, b) => a + b, 0) / weights.length);
   const volPenalty = Math.min(25, Math.round(volatility * 40));
-  const confidence = Math.max(20, Math.min(88, avgConfidence - volPenalty + Math.round(r2 * 10)));
+  const agreementBoost = Math.round((agreementPercent - 50) / 5);
+  const confidence = Math.max(
+    22,
+    Math.min(92, avgConfidence - volPenalty + Math.round(r2 * 10) + agreementBoost),
+  );
+
+  const horizonVol = currentPrice * dailyVol * Math.sqrt(horizonDays) * 1.65;
+  const scenarios = {
+    bull: ensembleTarget + horizonVol * 0.85,
+    base: ensembleTarget,
+    bear: Math.max(0, ensembleTarget - horizonVol * 0.85),
+  };
+
+  const window = candles.slice(-40);
+  const support = Math.min(...window.map((c) => c.low));
+  const resistance = Math.max(...window.map((c) => c.high));
+
+  const driftDaily = ensembleChangePercent / 100 / Math.max(horizonDays, 1);
+  const mc = monteCarloPaths(currentPrice, dailyVol, driftDaily, horizonDays, 420, symbol.length * 17 + horizonDays);
 
   const dayMs = 24 * 60 * 60 * 1000;
   const lastTime = candles[candles.length - 1].time;
-  const dailyVol = stdev(returns) || 0.01;
   const series: PredictionPoint[] = [];
   for (let d = 1; d <= horizonDays; d++) {
     const t = d / horizonDays;
     const price = currentPrice + (ensembleTarget - currentPrice) * t;
-    const band = currentPrice * dailyVol * Math.sqrt(d) * 1.65;
+    const bandW = currentPrice * dailyVol * Math.sqrt(d) * 1.65;
     series.push({
       time: lastTime + d * dayMs,
       price,
-      low: Math.max(0, price - band),
-      high: price + band,
+      low: Math.max(0, price - bandW),
+      high: price + bandW,
     });
   }
+
+  const lookback = Math.min(60, candles.length);
+  const indicatorSeries: IndicatorPoint[] = [];
+  for (let i = candles.length - lookback; i < candles.length; i++) {
+    const slice = closes.slice(0, i + 1);
+    indicatorSeries.push({
+      time: candles[i].time,
+      close: closes[i],
+      sma20: sma(slice, 20),
+      rsi: rsi(slice, 14),
+    });
+  }
+
+  const agent = buildAgent(
+    symbol,
+    horizonDays,
+    direction,
+    ensembleChangePercent,
+    confidence,
+    agreementPercent,
+    rsi14,
+    volatility,
+    newsSentiment,
+    mc,
+    models,
+  );
 
   return {
     symbol,
@@ -186,10 +433,16 @@ export function predictPrice(
     horizonDays,
     ensembleTarget,
     ensembleChangePercent,
-    direction: directionFrom(ensembleChangePercent),
+    direction,
     confidence,
+    agreementPercent,
+    scenarios,
+    levels: { support, resistance },
     models,
     series,
+    indicatorSeries,
+    agent,
+    newsSentiment,
     indicators: {
       sma20,
       sma50,
@@ -198,8 +451,11 @@ export function predictPrice(
       rsi14,
       volatility,
       trendSlope: slope,
+      atr14,
+      macd,
+      stochasticK: stochK,
     },
     disclaimer:
-      "Forecasts are algorithmic estimates from historical prices, not financial advice. Markets can move unpredictably.",
+      `${SITE_NAME} Forecast Agent blends statistical models, Monte Carlo paths, and headline tone. Educational only — not financial advice.`,
   };
 }

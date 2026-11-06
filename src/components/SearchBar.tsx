@@ -73,7 +73,7 @@ export function SearchBar({ onSelect, initial = "" }: Props) {
           }}
           placeholder="Try Apple, Tesla, Bitcoin…"
         />
-        {loading && <span className="shrink-0 text-xs text-[var(--muted)]">Scanning</span>}
+        {loading && <span className="hidden shrink-0 text-xs text-[var(--muted)] sm:inline">Scanning</span>}
         <button
           type="button"
           className="btn-primary shrink-0"

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import type { SourceStatus } from "@/lib/types";
 
-export function SourcesBar() {
+type Props = { compact?: boolean };
+
+export function SourcesBar({ compact }: Props) {
   const [sources, setSources] = useState<SourceStatus[]>([]);
 
   useEffect(() => {
@@ -14,6 +16,23 @@ export function SourcesBar() {
   }, []);
 
   const live = sources.filter((s) => s.enabled).length;
+
+  if (compact) {
+    return (
+      <section className="panel p-4">
+        <p className="eyebrow">Feeds</p>
+        <h2 className="brand-display mt-1 text-lg font-semibold">{live} live sources</h2>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {sources.map((s) => (
+            <span key={s.id} className={`chip ${s.enabled ? "is-active" : ""}`}>
+              {s.name}
+            </span>
+          ))}
+          {sources.length === 0 && <p className="text-sm text-[var(--muted)]">Checking feeds…</p>}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="panel p-4 sm:p-5">
@@ -28,14 +47,14 @@ export function SourcesBar() {
           Free feeds always on · optional keys unlock more
         </p>
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mt-3 cq-cards">
         {sources.map((s) => (
           <div
             key={s.id}
             className={`rounded-2xl border px-3 py-3 ${
               s.enabled
-                ? "border-[var(--line)] bg-white/70"
-                : "border-dashed border-[var(--line)] bg-white/35 opacity-70"
+                ? "border-[var(--line)] bg-[var(--surface-strong)]"
+                : "border-dashed border-[var(--line)] bg-[var(--surface)] opacity-70"
             }`}
           >
             <div className="flex items-center justify-between gap-2">

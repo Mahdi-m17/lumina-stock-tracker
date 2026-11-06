@@ -1,23 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { searchSymbols } from "@/lib/market";
 import { searchCatalog } from "@/lib/catalog";
+import { isValidSymbol, sanitizeSearchQuery } from "@/lib/security";
+import { cacheJson, tooMany } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
-  const q = request.nextUrl.searchParams.get("q")?.trim();
-  if (!q || q.length < 1) {
-    const popular = searchCatalog("", 12).map((i) => ({
-      symbol: i.symbol,
-      name: i.name,
-      exchange: i.category,
+  const limited = tooMany(request, "search", 40);
+  if (limited) return limited;
+
+  const q = sanitizeSearchQuery(request.nextUrl.searchParams.get("q"));
+  if (!q) {
+    const popular = searchCatalog("", 12).map((item) => ({
+      symbol: item.symbol,
+      name: item.name,
+      exchange: item.category,
       type: "CATALOG",
     }));
-    return NextResponse.json({ results: popular });
+    return cacheJson({ results: popular }, 60);
   }
 
-  const local = searchCatalog(q, 12).map((i) => ({
-    symbol: i.symbol,
-    name: i.name,
-    exchange: i.category,
+  const local = searchCatalog(q, 12).map((item) => ({
+    symbol: item.symbol,
+    name: item.name,
+    exchange: item.category,
     type: "CATALOG",
   }));
 
@@ -26,12 +31,12 @@ export async function GET(request: NextRequest) {
   const merged = [
     ...local,
     ...remote.filter((r: { symbol: string }) => {
-      const sym = r.symbol.toUpperCase();
-      if (seen.has(sym)) return false;
-      seen.add(sym);
+      const symbol = r.symbol.toUpperCase();
+      if (!isValidSymbol(symbol) || seen.has(symbol)) return false;
+      seen.add(symbol);
       return true;
     }),
   ].slice(0, 16);
 
-  return NextResponse.json({ results: merged });
+  return cacheJson({ results: merged }, 30);
 }

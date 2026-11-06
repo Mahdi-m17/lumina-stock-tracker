@@ -2,9 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { EmailLetterPreview } from "@/components/EmailLetterPreview";
+import { StatusChip } from "@/components/StatusChip";
 import { useAuth } from "@/components/AuthProvider";
-import type { AlertChannel, Quote } from "@/lib/types";
+import { composeStatusEmail } from "@/lib/email-brief";
 import { formatPrice } from "@/lib/format";
+import { buildAlertMailto, destinationEmail, emailDraftHint, openMailto } from "@/lib/notify";
+import { describeAlert, describeChannels } from "@/lib/stock-status";
+import type { AlertChannel, AlertType, Quote } from "@/lib/types";
 
 type Props = {
   symbol: string;
@@ -21,21 +26,32 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
     toggleTracked,
     alerts,
     addAlert,
+    addQuickAlert,
     removeAlert,
     prefs,
+    updatePrefs,
+    pushNotice,
+    mailReady,
+    sendDeskEmail,
   } = useAuth();
 
-  const [alertType, setAlertType] = useState<"price" | "percent">("price");
+  const [alertType, setAlertType] = useState<AlertType>("price");
   const [direction, setDirection] = useState<"above" | "below">("above");
   const [target, setTarget] = useState("");
-  const [channels, setChannels] = useState<AlertChannel[]>(["browser", "inapp"]);
+  const [keyword, setKeyword] = useState("");
+  const [sentimentTarget, setSentimentTarget] = useState<"bullish" | "bearish">("bullish");
+  const [channels, setChannels] = useState<AlertChannel[]>(["browser", "inapp", "email"]);
   const [message, setMessage] = useState<string | null>(null);
+  const [showLetter, setShowLetter] = useState(false);
 
   const nextPath = `/stock/${encodeURIComponent(symbol)}`;
   const mine = useMemo(
     () => alerts.filter((a) => a.symbol === symbol.toUpperCase()),
     [alerts, symbol],
   );
+  const emailTo = destinationEmail(user, prefs);
+  const firstName = user?.name.split(" ")[0] ?? "";
+  const statusLetter = composeStatusEmail(quote, { firstName });
 
   if (!user) {
     return (
@@ -43,8 +59,8 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
         <p className="eyebrow">Tracking</p>
         <h3 className="brand-display mt-1 text-xl font-semibold">Sign in to track {symbol}</h3>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Favorites, watchlists, browser notifications, and digests are available after you create
-          a free account.
+          Favorites, smart alerts, paper trading, and email drafts unlock after you create a free
+          account.
         </p>
         <div className="mt-4 flex flex-col gap-2">
           <Link href={requireAuthPath(nextPath)} className="btn-primary text-center">
@@ -71,37 +87,104 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
     setMessage(
       permission === "granted"
         ? "Browser notifications enabled."
-        : "Browser notifications were blocked. You can still use in-app alerts.",
+        : "Browser notifications were blocked. You can still use in-app alerts and email drafts.",
     );
   };
 
+  const preset = (label: string, input: Parameters<typeof addQuickAlert>[0]) => {
+    const added = addQuickAlert(input);
+    const text = added
+      ? `${label} saved. Lumina will watch ${symbol}.`
+      : `${label} is already on this symbol.`;
+    setMessage(text);
+    pushNotice({
+      title: added ? `Watching ${symbol}` : `Already watching ${symbol}`,
+      body: text,
+      symbol: symbol.toUpperCase(),
+      channels: input.channels ?? ["inapp"],
+      href: nextPath,
+    });
+  };
+
   const saveAlert = async () => {
-    const n = Number(target);
-    if (!Number.isFinite(n) || n <= 0) {
-      setMessage("Enter a valid target.");
-      return;
-    }
     if (!channels.length) {
       setMessage("Pick at least one notification channel.");
       return;
     }
-    if (channels.includes("browser") && "Notification" in window) {
-      if (Notification.permission === "default") await requestBrowserPermission();
-      if (Notification.permission === "granted") {
-        new Notification(`Meridian alert set`, {
-          body: `${symbol} ${direction} ${alertType === "price" ? formatPrice(n) : `${n}%`}`,
-        });
+
+    if (alertType === "news_keyword") {
+      if (!keyword.trim()) {
+        setMessage("Enter a news keyword to watch.");
+        return;
+      }
+    } else {
+      const n = Number(target);
+      if (!Number.isFinite(n) || n <= 0) {
+        setMessage(
+          alertType === "sentiment"
+            ? "Enter a sentiment score threshold (e.g. 65)."
+            : "Enter a valid target.",
+        );
+        return;
       }
     }
+
+    if (channels.includes("browser") && "Notification" in window) {
+      if (Notification.permission === "default") await requestBrowserPermission();
+    }
+
+    const n = Number(target) || (alertType === "sentiment" ? 60 : 0);
     addAlert({
       symbol,
       type: alertType,
-      target: n,
+      target: alertType === "news_keyword" ? 1 : n,
       direction,
       channels,
+      keyword: alertType === "news_keyword" ? keyword.trim() : undefined,
+      sentimentTarget: alertType === "sentiment" ? sentimentTarget : undefined,
+      label:
+        alertType === "sentiment"
+          ? `Sentiment ${sentimentTarget}`
+          : alertType === "news_keyword"
+            ? `News: ${keyword.trim()}`
+            : undefined,
     });
     setTarget("");
-    setMessage("Alert saved. We’ll watch this symbol for you.");
+    setKeyword("");
+    setMessage(
+      channels.includes("email")
+        ? `Smart alert saved. Email drafts will open for ${emailTo || "your account email"}.`
+        : "Smart alert saved. Lumina will watch this trigger for you.",
+    );
+  };
+
+  const emailStatus = async () => {
+    if (!emailTo) {
+      setMessage("Add a valid email address on Profile so Lumina can send or draft a letter.");
+      return;
+    }
+    const letter = composeStatusEmail(quote, { firstName });
+    const mailto = buildAlertMailto(emailTo, letter.subject, letter.body);
+    const sendError = mailReady ? await sendDeskEmail(letter.subject, letter.body, emailTo) : "not-configured";
+    pushNotice({
+      title: letter.headline,
+      body: letter.preview,
+      symbol: symbol.toUpperCase(),
+      channels: ["email", "inapp"],
+      href: nextPath,
+      mailto: sendError ? mailto : undefined,
+    });
+    if (sendError) {
+      openMailto(mailto);
+      setMessage(
+        sendError === "not-configured"
+          ? `Opened a draft for ${emailTo}.`
+          : `${sendError} A draft was opened instead.`,
+      );
+    } else {
+      setMessage(`Status letter sent to ${emailTo}.`);
+    }
+    setShowLetter(true);
   };
 
   return (
@@ -109,9 +192,10 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
       <div className="border-b border-[var(--line)] px-5 py-4">
         <p className="eyebrow">Your tools</p>
         <h3 className="brand-display mt-1 text-xl font-semibold">Track {symbol}</h3>
-        <p className="mt-1 text-xs text-[var(--muted)]">
-          Now {formatPrice(quote.price, quote.currency)}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="tabular text-xs text-[var(--muted)]">Last {formatPrice(quote.price, quote.currency)}</p>
+          <StatusChip quote={quote} />
+        </div>
       </div>
 
       <div className="space-y-3 p-4">
@@ -132,65 +216,210 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
         <button type="button" className="btn-ghost w-full" onClick={() => void requestBrowserPermission()}>
           Enable browser notifications
         </button>
-        <Link href="/account" className="btn-ghost block w-full text-center">
-          Notification settings
+        <Link href="/dashboard" className="btn-ghost block w-full text-center">
+          Open dashboard
         </Link>
+        <Link href="/profile" className="btn-ghost block w-full text-center">
+          Open profile
+        </Link>
+        <button type="button" className="btn-ghost w-full" onClick={() => setShowLetter((v) => !v)}>
+          {showLetter ? "Hide status letter" : "Preview status letter"}
+        </button>
+        <button type="button" className="btn-primary w-full" onClick={emailStatus}>
+          Email this status
+        </button>
+        {showLetter && (
+          <div className="mt-3">
+            <EmailLetterPreview to={emailTo} subject={statusLetter.subject} body={statusLetter.body} />
+          </div>
+        )}
       </div>
 
       <div className="border-t border-[var(--line)] p-4">
-        <p className="text-sm font-bold">Create an alert</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <p className="text-sm font-bold">One-tap watches</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          Adds the symbol to your watchlist and saves a ready-made alert.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {(
+            [
+              ["+3%", 3, "above", ["browser", "inapp"] as AlertChannel[]],
+              ["−3%", 3, "below", ["browser", "inapp"] as AlertChannel[]],
+              ["+5%", 5, "above", ["browser", "inapp"] as AlertChannel[]],
+              ["−5%", 5, "below", ["browser", "inapp"] as AlertChannel[]],
+              ["Email +5%", 5, "above", ["browser", "inapp", "email"] as AlertChannel[]],
+            ] as const
+          ).map(([label, pct, dir, ch]) => (
+            <button
+              key={label}
+              type="button"
+              className="btn-ghost !px-2.5 !py-1 text-xs"
+              onClick={() =>
+                preset(label, {
+                  symbol,
+                  type: "percent",
+                  target: pct,
+                  direction: dir,
+                  channels: [...ch],
+                  label: `${label} on ${symbol}`,
+                })
+              }
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="btn-ghost !px-2.5 !py-1 text-xs"
+            onClick={() =>
+              preset("Above last", {
+                symbol,
+                type: "price",
+                target: Number(quote.price.toFixed(2)),
+                direction: "above",
+                channels: ["browser", "inapp"],
+                label: `Above ${quote.price.toFixed(2)}`,
+              })
+            }
+          >
+            Above last
+          </button>
+          <button
+            type="button"
+            className="btn-ghost !px-2.5 !py-1 text-xs"
+            onClick={() =>
+              preset("Below last", {
+                symbol,
+                type: "price",
+                target: Number(quote.price.toFixed(2)),
+                direction: "below",
+                channels: ["browser", "inapp"],
+                label: `Below ${quote.price.toFixed(2)}`,
+              })
+            }
+          >
+            Below last
+          </button>
+        </div>
+      </div>
+
+      <div className="border-t border-[var(--line)] p-4">
+        <p className="text-sm font-bold">Custom smart alert</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          Price, percent, volume, headline sentiment, or keyword triggers.
+        </p>
+        <div className="mt-3 grid gap-2">
           <select
             className="field"
             value={alertType}
-            onChange={(e) => setAlertType(e.target.value as "price" | "percent")}
+            onChange={(e) => setAlertType(e.target.value as AlertType)}
           >
             <option value="price">Price target</option>
             <option value="percent">Percent move</option>
+            <option value="volume">Volume threshold</option>
+            <option value="sentiment">News sentiment</option>
+            <option value="news_keyword">News keyword</option>
           </select>
-          <select
-            className="field"
-            value={direction}
-            onChange={(e) => setDirection(e.target.value as "above" | "below")}
-          >
-            <option value="above">Above / up</option>
-            <option value="below">Below / down</option>
-          </select>
-        </div>
-        <input
-          className="field mt-2"
-          inputMode="decimal"
-          placeholder={alertType === "price" ? "Target price" : "Percent e.g. 5"}
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-        />
 
-        <div className="mt-3 space-y-2">
+          {(alertType === "price" || alertType === "percent" || alertType === "volume") && (
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                className="field"
+                value={direction}
+                onChange={(e) => setDirection(e.target.value as "above" | "below")}
+              >
+                <option value="above">Above / up</option>
+                <option value="below">Below / down</option>
+              </select>
+              <input
+                className="field"
+                inputMode="decimal"
+                placeholder={
+                  alertType === "price"
+                    ? "Target price"
+                    : alertType === "percent"
+                      ? "Percent e.g. 5"
+                      : "Volume e.g. 1000000"
+                }
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+            </div>
+          )}
+
+          {alertType === "sentiment" && (
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                className="field"
+                value={sentimentTarget}
+                onChange={(e) => setSentimentTarget(e.target.value as "bullish" | "bearish")}
+              >
+                <option value="bullish">Bullish headlines</option>
+                <option value="bearish">Bearish headlines</option>
+              </select>
+              <input
+                className="field"
+                inputMode="decimal"
+                placeholder="Score e.g. 65"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+            </div>
+          )}
+
+          {alertType === "news_keyword" && (
+            <input
+              className="field"
+              placeholder="Keyword e.g. earnings, FDA, upgrade"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+            />
+          )}
+        </div>
+
+        <p className="mt-3 text-xs font-bold">Notify me via</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {(
             [
-              ["browser", "Browser push"],
-              ["inapp", "In-app reminder"],
-              ["email", "Email digest"],
+              ["browser", "Browser"],
+              ["inapp", "In-app"],
+              ["email", "Email draft"],
             ] as const
           ).map(([id, label]) => (
-            <label key={id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={channels.includes(id)}
-                onChange={() => toggleChannel(id)}
-              />
+            <button
+              key={id}
+              type="button"
+              className={`btn-ghost !px-2.5 !py-1 text-xs ${channels.includes(id) ? "is-active" : ""}`}
+              onClick={() => toggleChannel(id)}
+            >
               {label}
-            </label>
+            </button>
           ))}
         </div>
 
+        {channels.includes("email") && (
+          <label className="mt-3 block text-xs font-bold">
+            Email drafts to
+            <input
+              className="field mt-1.5"
+              type="email"
+              placeholder={user.email}
+              value={prefs.alertEmail}
+              onChange={(e) => updatePrefs({ alertEmail: e.target.value })}
+            />
+            <span className="mt-1 block font-medium text-[var(--muted)]">
+              {emailDraftHint(emailTo || user.email)}
+            </span>
+          </label>
+        )}
+
         <p className="mt-2 text-[11px] text-[var(--muted)]">
-          Default move threshold in settings: {prefs.moveThreshold}% · daily summary{" "}
-          {prefs.dailySummary ? "on" : "off"}
+          Sentiment alerts {prefs.sentimentAlerts ? "on" : "off"} · volume alerts{" "}
+          {prefs.volumeAlerts ? "on" : "off"} · move threshold {prefs.moveThreshold}%
         </p>
 
         <button type="button" className="btn-primary mt-3 w-full" onClick={() => void saveAlert()}>
-          Save alert
+          Save smart alert
         </button>
         {message && (
           <p className="mt-2 rounded-xl bg-[var(--mint-soft)] px-3 py-2 text-xs text-[var(--brand-deep)]">
@@ -205,15 +434,12 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
           {mine.map((a) => (
             <li
               key={a.id}
-              className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line)] bg-white/70 px-3 py-2 text-xs"
+              className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-2 text-xs"
             >
               <span>
-                {a.type === "price" ? "Price" : "Move"} {a.direction}{" "}
-                <strong>
-                  {a.type === "price" ? formatPrice(a.target) : `${a.target}%`}
-                </strong>
+                {describeAlert(a)}
                 <br />
-                via {a.channels.join(", ")}
+                via {describeChannels(a.channels)}
               </span>
               <button
                 type="button"

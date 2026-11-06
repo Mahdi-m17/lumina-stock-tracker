@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /api/
+Disallow: /ops/
+Disallow: /account/
+Disallow: /dashboard/
+Disallow: /reset-password/
+Disallow: /forgot-password/
+Allow: /

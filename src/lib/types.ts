@@ -67,6 +67,30 @@ export type ModelForecast = {
   rationale: string;
 };
 
+export type ForecastAgentTool = {
+  name: string;
+  finding: string;
+};
+
+export type ForecastAgent = {
+  stance: "constructive" | "cautious" | "balanced";
+  memo: string;
+  tools: ForecastAgentTool[];
+  riskFlags: string[];
+  monteCarlo: {
+    p10: number;
+    p50: number;
+    p90: number;
+  };
+};
+
+export type IndicatorPoint = {
+  time: number;
+  close: number;
+  sma20: number;
+  rsi: number;
+};
+
 export type PredictionResult = {
   symbol: string;
   currentPrice: number;
@@ -75,8 +99,22 @@ export type PredictionResult = {
   ensembleChangePercent: number;
   direction: "bullish" | "bearish" | "neutral";
   confidence: number;
+  /** Share of models agreeing with ensemble direction */
+  agreementPercent: number;
+  scenarios: {
+    bull: number;
+    base: number;
+    bear: number;
+  };
+  levels: {
+    support: number;
+    resistance: number;
+  };
   models: ModelForecast[];
   series: PredictionPoint[];
+  indicatorSeries: IndicatorPoint[];
+  agent: ForecastAgent;
+  newsSentiment?: NewsSentiment;
   indicators: {
     sma20: number;
     sma50: number;
@@ -85,6 +123,9 @@ export type PredictionResult = {
     rsi14: number;
     volatility: number;
     trendSlope: number;
+    atr14: number;
+    macd: number;
+    stochasticK: number;
   };
   disclaimer: string;
 };
@@ -99,15 +140,23 @@ export type SourceStatus = {
 
 export type AlertChannel = "browser" | "inapp" | "email";
 
+export type AlertType = "price" | "percent" | "sentiment" | "volume" | "news_keyword";
+
 export type PriceAlert = {
   id: string;
   symbol: string;
-  type: "price" | "percent";
+  type: AlertType;
   target: number;
   direction: "above" | "below";
   channels: AlertChannel[];
   createdAt: string;
   triggeredAt?: string;
+  /** For news_keyword alerts */
+  keyword?: string;
+  /** For sentiment alerts: fire when headline sentiment crosses this bias */
+  sentimentTarget?: "bullish" | "bearish";
+  cooldownMinutes?: number;
+  label?: string;
 };
 
 export type TrackingPrefs = {
@@ -116,11 +165,119 @@ export type TrackingPrefs = {
   emailDigest: boolean;
   dailySummary: boolean;
   moveThreshold: number;
+  sentimentAlerts: boolean;
+  volumeAlerts: boolean;
+  /** Destination for alert drafts. Empty = use the signed-in account email. */
+  alertEmail: string;
+  /** Open the system mail app when an email-channel alert fires. */
+  emailImmediate: boolean;
 };
+
+export type AppNotification = {
+  id: string;
+  symbol?: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  channels: AlertChannel[];
+  href?: string;
+  mailto?: string;
+};
+
+export type QuickAlertInput = {
+  symbol: string;
+  type: AlertType;
+  target: number;
+  direction: "above" | "below";
+  channels?: AlertChannel[];
+  keyword?: string;
+  sentimentTarget?: "bullish" | "bearish";
+  label?: string;
+  track?: boolean;
+};
+
+export type UserRole = "owner" | "admin" | "member";
+
+export type AccountAuthMethod = "password" | "google" | "both";
 
 export type AuthUser = {
   id: string;
   name: string;
+  username: string;
   email: string;
   createdAt: string;
+  role: UserRole;
+  authProvider: AccountAuthMethod;
+  hasPassword: boolean;
+  mfaEnabled?: boolean;
+};
+
+export type AccountCensus = {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  createdAt: string;
+  role: UserRole;
+  favorites: number;
+  tracked: number;
+  alerts: number;
+};
+
+export type DashboardWidgetId =
+  | "portfolio"
+  | "pulse"
+  | "movers"
+  | "alerts"
+  | "watchlist"
+  | "paper"
+  | "recents"
+  | "news";
+
+export type DashboardLayout = {
+  widgets: DashboardWidgetId[];
+  hidden: DashboardWidgetId[];
+};
+
+export type PaperPosition = {
+  symbol: string;
+  shares: number;
+  avgCost: number;
+  updatedAt: string;
+};
+
+export type PaperOrder = {
+  id: string;
+  symbol: string;
+  side: "buy" | "sell";
+  shares: number;
+  price: number;
+  total: number;
+  createdAt: string;
+  status: "filled" | "rejected";
+  note?: string;
+};
+
+export type BrokerConnection = {
+  provider: "meridian-paper" | "demo-broker";
+  connected: boolean;
+  accountLabel: string;
+  connectedAt?: string;
+};
+
+export type PaperAccount = {
+  cash: number;
+  currency: string;
+  positions: PaperPosition[];
+  orders: PaperOrder[];
+  broker: BrokerConnection;
+};
+
+export type NewsSentiment = {
+  score: number;
+  label: "bullish" | "bearish" | "neutral";
+  positive: number;
+  negative: number;
+  sample: string[];
 };

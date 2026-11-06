@@ -2,6 +2,7 @@
 
 import type { NewsItem } from "@/lib/types";
 import { formatDate } from "@/lib/format";
+import { safeHttpUrl } from "@/lib/security";
 
 type Props = {
   news: NewsItem[];
@@ -10,7 +11,7 @@ type Props = {
 
 export function NewsFeed({ news, loading }: Props) {
   return (
-    <div className="panel p-6 sm:p-7">
+    <div className="panel p-4 sm:p-5">
       <p className="eyebrow">Coverage</p>
       <h3 className="brand-display mt-1 text-xl font-semibold">Signal desk</h3>
       <p className="mt-1 text-sm text-[var(--muted)]">Headlines from market news sources.</p>
@@ -22,12 +23,15 @@ export function NewsFeed({ news, loading }: Props) {
       )}
 
       <ul className="mt-5">
-        {news.map((n) => (
+        {news.map((n) => {
+          const href = safeHttpUrl(n.url);
+          if (!href) return null;
+          return (
           <li
-            key={`${n.url}-${n.title}`}
+            key={`${href}-${n.title}`}
             className="border-t border-[var(--line)] py-4 first:border-0 first:pt-0"
           >
-            <a href={n.url} target="_blank" rel="noreferrer" className="group block">
+            <a href={href} target="_blank" rel="noopener noreferrer" className="group block">
               <p className="font-semibold leading-snug transition group-hover:text-[var(--emerald-deep)]">
                 {n.title}
               </p>
@@ -36,7 +40,8 @@ export function NewsFeed({ news, loading }: Props) {
               </p>
             </a>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );

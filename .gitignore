@@ -15,9 +15,16 @@ next-env.d.ts
 .env
 .env*.local
 
+# local user database, sqlite & backups
+/data/*
+!/data/.gitkeep
+*.sqlite*
+*.bak
+
 # deploy
 .vercel
 .netlify
+*.zip
 
 # misc
 .DS_Store

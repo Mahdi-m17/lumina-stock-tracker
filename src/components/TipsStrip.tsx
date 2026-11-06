@@ -1,31 +1,55 @@
 "use client";
 
+import Link from "next/link";
+import { STUDIO_TIPS, type StudioTip } from "@/lib/tips";
+
 type Props = {
-  onPick: (symbol: string) => void;
+  onPick?: (symbol: string) => void;
+  limit?: number;
+  compact?: boolean;
+  tips?: StudioTip[];
 };
 
-const TIPS = [
-  { title: "Start with names you know", body: "Search Apple, Nike, or Bitcoin — then save favorites.", symbol: "AAPL" },
-  { title: "Check the consensus", body: "We blend several feeds so one glitch doesn’t mislead you.", symbol: "SPY" },
-  { title: "Peek at the forecast", body: "Use 7-day outlook as a guide, not a guarantee.", symbol: "NVDA" },
-  { title: "Set a gentle reminder", body: "Price alerts stay on this device until you clear them.", symbol: "TSLA" },
-];
+export function TipsStrip({ onPick, limit, compact, tips }: Props) {
+  const list = (tips ?? STUDIO_TIPS).slice(0, limit ?? (tips ?? STUDIO_TIPS).length);
+  const cols = compact
+    ? "grid min-w-0 gap-2"
+    : "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2";
 
-export function TipsStrip({ onPick }: Props) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {TIPS.map((tip) => (
-        <button
-          key={tip.title}
-          type="button"
-          onClick={() => onPick(tip.symbol)}
-          className="tip-card text-left"
-        >
-          <p className="text-sm font-bold text-[var(--ink)]">{tip.title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{tip.body}</p>
-          <p className="mt-3 text-[11px] font-semibold text-[var(--brand)]">Try {tip.symbol} →</p>
-        </button>
-      ))}
+    <div className={cols}>
+      {list.map((tip) => {
+        const href = tip.href ?? (tip.symbol ? `/stock/${encodeURIComponent(tip.symbol)}` : "/");
+        const cta = tip.cta ?? (tip.symbol ? `Try ${tip.symbol} →` : "Open →");
+        const className = compact ? "tip-card !p-4 text-left" : "tip-card text-left";
+
+        const inner = (
+          <>
+            <p className="text-sm font-bold text-[var(--ink)]">{tip.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{tip.body}</p>
+            <p className="mt-3 text-[11px] font-semibold text-[var(--brand)]">{cta}</p>
+          </>
+        );
+
+        if (tip.symbol && onPick) {
+          return (
+            <button
+              key={tip.title}
+              type="button"
+              onClick={() => onPick(tip.symbol!)}
+              className={className}
+            >
+              {inner}
+            </button>
+          );
+        }
+
+        return (
+          <Link key={tip.title} href={href} className={`${className} block`}>
+            {inner}
+          </Link>
+        );
+      })}
     </div>
   );
 }

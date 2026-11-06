@@ -1,0 +1,39 @@
+name: Dependency Security & Vulnerability Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run daily at 02:00 UTC to catch newly disclosed zero-day vulnerabilities
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: Dependency Audit & SBOM Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Security Vulnerability Scan (npm audit)
+        run: npm run audit:ci
+
+      - name: Run Test Suite
+        run: npm test
+
+      - name: Verify Production Build
+        run: npm run build

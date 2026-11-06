@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { fetchNews } from "@/lib/market";
+import { cacheJson, readSymbolParam, tooMany } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
-  const symbol = request.nextUrl.searchParams.get("symbol")?.trim().toUpperCase();
-  if (!symbol) {
-    return NextResponse.json({ error: "symbol is required" }, { status: 400 });
-  }
+  const limited = tooMany(request, "news", 40);
+  if (limited) return limited;
 
-  const news = await fetchNews(symbol);
-  return NextResponse.json({ symbol, news });
+  const parsed = readSymbolParam(request);
+  if ("error" in parsed) return parsed.error;
+
+  const news = await fetchNews(parsed.symbol);
+  return cacheJson({ symbol: parsed.symbol, news }, 60);
 }

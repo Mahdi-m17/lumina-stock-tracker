@@ -16,7 +16,7 @@ export function MoversPanel({ quotes, onSelect }: Props) {
   const losers = [...quotes].sort((a, b) => a.changePercent - b.changePercent).slice(0, 3);
 
   return (
-    <div className="panel overflow-hidden">
+    <div className="panel h-full overflow-hidden">
       <div className="border-b border-[var(--line)] px-4 py-3.5">
         <p className="eyebrow">Today&apos;s moves</p>
         <h3 className="brand-display mt-0.5 text-base font-semibold">Hot & cold</h3>

@@ -3,14 +3,28 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { PriceChart } from "@/components/PriceChart";
 import { PredictionPanel } from "@/components/PredictionPanel";
 import { SourceConsensus } from "@/components/SourceConsensus";
 import { NewsFeed } from "@/components/NewsFeed";
 import { StockTrackingPanel } from "@/components/StockTrackingPanel";
+import { TrackActions } from "@/components/TrackActions";
+import { StatusChip } from "@/components/StatusChip";
+import { StockStatusCard } from "@/components/StockStatusCard";
+import { StockNotes } from "@/components/StockNotes";
+import { ComparePanel } from "@/components/ComparePanel";
+import { PaperTradingPanel } from "@/components/PaperTradingPanel";
+import {
+  ANALYSIS_DURATIONS,
+  ProfessionalAnalysis,
+  type AnalysisDuration,
+} from "@/components/ProfessionalAnalysis";
 import { formatCompact, formatPercent, formatPrice } from "@/lib/format";
+import { describeStockStatus } from "@/lib/stock-status";
+import { relatedSymbols } from "@/lib/peers";
+import { isValidSymbol } from "@/lib/security";
 import type { Candle, NewsItem, PredictionResult, Quote } from "@/lib/types";
 
 type Props = {
@@ -24,15 +38,23 @@ export function StockDetailPage({ symbol }: Props) {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
-  const [horizon, setHorizon] = useState(7);
-  const [range, setRange] = useState("3mo");
+  const [duration, setDuration] = useState<AnalysisDuration>(ANALYSIS_DURATIONS[1]);
+  const [horizon, setHorizon] = useState(ANALYSIS_DURATIONS[1].horizon);
+  const [range, setRange] = useState(ANALYSIS_DURATIONS[1].range);
   const [loading, setLoading] = useState(true);
   const [predictLoading, setPredictLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showForecast, setShowForecast] = useState(true);
 
   const sym = symbol.toUpperCase();
+  const valid = isValidSymbol(sym);
 
   useEffect(() => {
+    if (!valid) {
+      setLoading(false);
+      setError("That symbol is not valid.");
+      return;
+    }
     let cancelled = false;
     const run = async () => {
       setLoading(true);
@@ -70,9 +92,7 @@ export function StockDetailPage({ symbol }: Props) {
     return () => {
       cancelled = true;
     };
-    // horizon updates handled by onHorizonChange
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sym, range]);
+  }, [sym, range, horizon, valid]);
 
   const onHorizonChange = async (days: number) => {
     setHorizon(days);
@@ -85,29 +105,26 @@ export function StockDetailPage({ symbol }: Props) {
     }
   };
 
-  const related = useMemo(() => {
-    const pool = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "TSLA", "META", "SPY", "QQQ", "BTC-USD"];
-    return pool.filter((s) => s !== sym).slice(0, 6);
-  }, [sym]);
+  const onDurationChange = (next: AnalysisDuration) => {
+    setDuration(next);
+    setRange(next.range);
+    setHorizon(next.horizon);
+  };
 
-  const up = (quote?.changePercent ?? 0) >= 0;
+  const related = useMemo(() => relatedSymbols(sym, 10), [sym]);
+
+  const status = quote ? describeStockStatus(quote) : null;
 
   return (
-    <div className="min-h-screen">
-      <SiteHeader />
-      <main className="mx-auto max-w-[1400px] px-5 py-6 sm:px-8">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
-          <Link href="/markets" className="font-semibold hover:text-[var(--ink)]">
-            Markets
-          </Link>
-          <span>/</span>
-          <span className="font-bold text-[var(--ink)]">{sym}</span>
-          {(isFavorite(sym) || isTracked(sym)) && (
-            <span className="ml-2 rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-deep)]">
+    <AppShell>
+      <main className="page-shell py-4 sm:py-6">
+        {(isFavorite(sym) || isTracked(sym)) && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
+            <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-deep)]">
               {isFavorite(sym) ? "Favorite" : "Tracked"}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {loading && !quote ? (
           <div className="panel mt-6 p-10 text-[var(--muted)]">Loading {sym}…</div>
@@ -121,20 +138,23 @@ export function StockDetailPage({ symbol }: Props) {
           </div>
         ) : (
           <>
-            <section className="panel mt-5 p-6 sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
+            <section className="panel cq-root mt-4 p-4 sm:p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                <div className="min-w-0">
                   <p className="eyebrow">{quote.exchange || "Market"}</p>
-                  <h1 className="brand-display mt-1 text-4xl font-semibold sm:text-5xl">
+                  <h1 className="brand-display mt-1 text-3xl font-semibold sm:text-4xl sm:text-5xl">
                     {quote.symbol}
                   </h1>
-                  <p className="mt-2 max-w-2xl text-[var(--muted)]">{quote.name}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <p className="max-w-2xl text-[var(--muted)]">{quote.name}</p>
+                    <StatusChip quote={quote} />
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="brand-display tabular text-4xl font-semibold sm:text-5xl">
+                <div className="min-w-0 sm:text-right">
+                  <p className="brand-display tabular text-3xl font-semibold sm:text-4xl sm:text-5xl">
                     {formatPrice(quote.price, quote.currency)}
                   </p>
-                    <p className={`mt-2 text-lg font-bold tabular ${up ? "up" : "down"}`}>
+                  <p className={`mt-2 text-lg font-bold tabular ${status?.tone === "down" ? "down" : status?.tone === "up" ? "up" : ""}`}>
                     {formatPercent(quote.changePercent)} ·{" "}
                     {formatPrice(Math.abs(quote.change), quote.currency)}
                   </p>
@@ -144,7 +164,7 @@ export function StockDetailPage({ symbol }: Props) {
                 </div>
               </div>
 
-              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+              <div className="mt-5 cq-stats">
                 <MiniStat label="Open" value={formatPrice(quote.open, quote.currency)} />
                 <MiniStat label="High" value={formatPrice(quote.high, quote.currency)} />
                 <MiniStat label="Low" value={formatPrice(quote.low, quote.currency)} />
@@ -158,17 +178,46 @@ export function StockDetailPage({ symbol }: Props) {
                   value={`${quote.consensus.spreadPercent.toFixed(3)}%`}
                 />
               </div>
+
+              <div className="mt-5">
+                <StockStatusCard quote={quote} />
+              </div>
+
+              <div className="mt-4">
+                <TrackActions symbol={sym} quote={quote} compact />
+              </div>
             </section>
 
-            <section className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-              <div className="space-y-6">
-                <div className="panel p-5 sm:p-7">
-                  <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                      <p className="eyebrow">Full chart</p>
-                      <h2 className="brand-display mt-1 text-2xl font-semibold">
-                        Price history & forecast
-                      </h2>
+            <div className="desk-stack mt-4">
+              <div className="panel p-4 sm:p-6">
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="eyebrow">Full chart</p>
+                    <h2 className="brand-display mt-1 text-2xl font-semibold">
+                      {showForecast ? "Price history & forecast path" : "Price history"}
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      {showForecast
+                        ? `Chart follows duration analysis (${duration.label}) with the ensemble path overlaid.`
+                        : `Price only for ${duration.label} — forecast overlay is hidden.`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <div className="segmented">
+                      <button
+                        type="button"
+                        className={!showForecast ? "is-active" : ""}
+                        onClick={() => setShowForecast(false)}
+                      >
+                        Price
+                      </button>
+                      <button
+                        type="button"
+                        className={showForecast ? "is-active" : ""}
+                        onClick={() => setShowForecast(true)}
+                      >
+                        + Forecast
+                      </button>
                     </div>
                     <div className="segmented">
                       {[
@@ -189,82 +238,47 @@ export function StockDetailPage({ symbol }: Props) {
                       ))}
                     </div>
                   </div>
-                  {candles.length > 0 ? (
-                    <PriceChart
-                      candles={candles}
-                      forecast={prediction?.series}
-                      currency={quote.currency}
-                    />
-                  ) : (
-                    <div className="flex h-[320px] items-center justify-center text-[var(--muted)]">
-                      No chart data
-                    </div>
-                  )}
                 </div>
-
-                <PredictionPanel
-                  prediction={prediction}
-                  loading={predictLoading}
-                  horizon={horizon}
-                  onHorizonChange={onHorizonChange}
-                />
-
-                <div className="panel p-5 sm:p-7">
-                  <p className="eyebrow">Price analysis</p>
-                  <h2 className="brand-display mt-1 text-2xl font-semibold">Technical snapshot</h2>
-                  {prediction ? (
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      <AnalysisCard
-                        title="Trend slope"
-                        value={prediction.indicators.trendSlope.toFixed(4)}
-                        note="Recent regression slope on closes"
-                      />
-                      <AnalysisCard
-                        title="RSI (14)"
-                        value={prediction.indicators.rsi14.toFixed(1)}
-                        note={
-                          prediction.indicators.rsi14 > 70
-                            ? "Overbought region"
-                            : prediction.indicators.rsi14 < 30
-                              ? "Oversold region"
-                              : "Neutral region"
-                        }
-                      />
-                      <AnalysisCard
-                        title="Annualized volatility"
-                        value={`${(prediction.indicators.volatility * 100).toFixed(1)}%`}
-                        note="Higher = wider expected swings"
-                      />
-                      <AnalysisCard
-                        title="SMA 20"
-                        value={formatPrice(prediction.indicators.sma20, quote.currency)}
-                        note="Short-term average"
-                      />
-                      <AnalysisCard
-                        title="SMA 50"
-                        value={formatPrice(prediction.indicators.sma50, quote.currency)}
-                        note="Medium-term average"
-                      />
-                      <AnalysisCard
-                        title="Ensemble target"
-                        value={formatPrice(prediction.ensembleTarget, quote.currency)}
-                        note={`${formatPercent(prediction.ensembleChangePercent)} over ${prediction.horizonDays}d`}
-                      />
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-sm text-[var(--muted)]">
-                      Not enough history for a full technical snapshot.
-                    </p>
-                  )}
-                </div>
-
-                <SourceConsensus quote={quote} />
-                <NewsFeed news={news} loading={false} />
+                {candles.length > 0 ? (
+                  <PriceChart
+                    candles={candles}
+                    forecast={prediction?.series}
+                    showForecast={showForecast}
+                    currency={quote.currency}
+                  />
+                ) : (
+                  <div className="flex h-[320px] items-center justify-center text-[var(--muted)]">
+                    No chart data
+                  </div>
+                )}
               </div>
 
-              <aside className="sidebar-stack space-y-4">
+              <PredictionPanel
+                prediction={prediction}
+                loading={predictLoading || loading}
+                horizon={horizon}
+                onHorizonChange={onHorizonChange}
+                currency={quote.currency}
+              />
+              <ProfessionalAnalysis
+                duration={duration}
+                onDurationChange={onDurationChange}
+                prediction={prediction}
+                candles={candles}
+                currency={quote.currency}
+                loading={predictLoading || loading}
+              />
+              <SourceConsensus quote={quote} />
+
+              <div className="pair-grid">
                 <StockTrackingPanel symbol={sym} quote={quote} />
-                <div className="panel p-4">
+                <PaperTradingPanel symbol={sym} price={quote.price} currency={quote.currency} />
+              </div>
+              <ComparePanel primary={sym} onSelect={(s) => router.push(`/stock/${encodeURIComponent(s)}`)} />
+              <NewsFeed news={news} loading={false} />
+              <div className="pair-grid">
+                <StockNotes symbol={sym} />
+                <div className="panel p-4 sm:p-5">
                   <p className="eyebrow">Also look at</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {related.map((s) => (
@@ -274,12 +288,12 @@ export function StockDetailPage({ symbol }: Props) {
                     ))}
                   </div>
                 </div>
-              </aside>
-            </section>
+              </div>
+            </div>
           </>
         )}
       </main>
-    </div>
+    </AppShell>
   );
 }
 
@@ -288,16 +302,6 @@ function MiniStat({ label, value }: { label: string; value: string }) {
     <div className="stat-tile">
       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">{label}</p>
       <p className="tabular mt-1 font-semibold">{value}</p>
-    </div>
-  );
-}
-
-function AnalysisCard({ title, value, note }: { title: string; value: string; note: string }) {
-  return (
-    <div className="rounded-2xl border border-[var(--line)] bg-white/70 p-4">
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted)]">{title}</p>
-      <p className="brand-display tabular mt-2 text-2xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-[var(--muted)]">{note}</p>
     </div>
   );
 }

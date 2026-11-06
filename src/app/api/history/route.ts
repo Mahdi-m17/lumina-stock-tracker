@@ -1,19 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { fetchYahooHistory } from "@/lib/market";
+import { cacheJson, jsonError, readSymbolParam, tooMany } from "@/lib/api";
+import { parseHistoryInterval, parseHistoryRange } from "@/lib/security";
 
 export async function GET(request: NextRequest) {
-  const symbol = request.nextUrl.searchParams.get("symbol")?.trim().toUpperCase();
-  const range = request.nextUrl.searchParams.get("range") ?? "3mo";
-  const interval = request.nextUrl.searchParams.get("interval") ?? "1d";
+  const limited = tooMany(request, "history", 40);
+  if (limited) return limited;
 
-  if (!symbol) {
-    return NextResponse.json({ error: "symbol is required" }, { status: 400 });
-  }
+  const parsed = readSymbolParam(request);
+  if ("error" in parsed) return parsed.error;
 
-  const candles = await fetchYahooHistory(symbol, range, interval);
-  if (!candles.length) {
-    return NextResponse.json({ error: `No history for ${symbol}` }, { status: 404 });
-  }
+  const range = parseHistoryRange(request.nextUrl.searchParams.get("range"));
+  const interval = parseHistoryInterval(request.nextUrl.searchParams.get("interval"));
+  const candles = await fetchYahooHistory(parsed.symbol, range, interval);
+  if (!candles.length) return jsonError(`No history for ${parsed.symbol}`, 404);
 
-  return NextResponse.json({ symbol, range, interval, candles });
+  return cacheJson({ symbol: parsed.symbol, range, interval, candles }, 30);
 }

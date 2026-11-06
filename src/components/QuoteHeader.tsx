@@ -1,33 +1,38 @@
 "use client";
 
-import type { Quote } from "@/lib/types";
+import { StatusChip } from "@/components/StatusChip";
+import { StockStatusCard } from "@/components/StockStatusCard";
 import { formatCompact, formatPercent, formatPrice } from "@/lib/format";
+import { describeStockStatus } from "@/lib/stock-status";
+import type { Quote } from "@/lib/types";
 
 type Props = {
   quote: Quote;
 };
 
 export function QuoteHeader({ quote }: Props) {
-  const up = quote.changePercent >= 0;
+  const status = describeStockStatus(quote);
 
   return (
     <div className="animate-rise">
-      <div className="mb-2 flex flex-wrap items-center gap-3">
-        <h2 className="brand-display text-4xl font-bold sm:text-5xl">{quote.symbol}</h2>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 className="brand-display text-3xl font-semibold sm:text-4xl sm:text-5xl">{quote.symbol}</h2>
         <span className="rounded-full border border-[var(--line)] px-3 py-1 text-xs font-medium text-[var(--muted)]">
           {quote.exchange || "Market"}
         </span>
+        <StatusChip quote={quote} />
         <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--emerald-deep)]">
           <span className="live-dot inline-block h-2 w-2 rounded-full bg-[var(--emerald)]" />
           Live consensus
         </span>
       </div>
       <p className="mb-4 max-w-2xl text-[var(--muted)]">{quote.name}</p>
+      <p className="mb-3 max-w-2xl text-sm text-[var(--muted)]">{status.memo}</p>
       <div className="flex flex-wrap items-end gap-4">
-        <p className="brand-display text-5xl font-bold tracking-tight sm:text-6xl">
+        <p className="brand-display text-4xl font-bold tracking-tight sm:text-5xl sm:text-6xl">
           {formatPrice(quote.price, quote.currency)}
         </p>
-        <p className={`pb-2 text-xl font-semibold ${up ? "up" : "down"}`}>
+        <p className={`pb-2 text-xl font-semibold ${status.tone === "down" ? "down" : status.tone === "up" ? "up" : ""}`}>
           {formatPercent(quote.changePercent)} · {formatPrice(Math.abs(quote.change), quote.currency)}
         </p>
       </div>
@@ -42,7 +47,11 @@ export function QuoteHeader({ quote }: Props) {
         />
       </div>
 
-      <div className="mt-5 rounded-2xl border border-[var(--line)] bg-white/50 p-4">
+      <div className="mt-5">
+        <StockStatusCard quote={quote} />
+      </div>
+
+      <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold">Source consensus</p>
           <p className="text-xs text-[var(--muted)]">
@@ -67,7 +76,7 @@ export function QuoteHeader({ quote }: Props) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--line)] bg-white/45 px-3 py-3">
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3 py-3">
       <p className="text-xs text-[var(--muted)]">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>
