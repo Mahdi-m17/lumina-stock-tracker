@@ -1,4 +1,4 @@
-const HOST_SID_KEY = "meridian-host-sid-v1";
+const HOST_SID_KEY = "lumina-host-sid-v1";
 
 let memory = "";
 
@@ -10,7 +10,11 @@ function storeSid(store: Storage, sid: string) {
 export function readHostSid(): string {
   if (typeof window === "undefined") return "";
   try {
-    return localStorage.getItem(HOST_SID_KEY) ?? sessionStorage.getItem(HOST_SID_KEY) ?? "";
+    return (
+      localStorage.getItem(HOST_SID_KEY) ??
+      sessionStorage.getItem(HOST_SID_KEY) ??
+      ""
+    );
   } catch {
     return "";
   }

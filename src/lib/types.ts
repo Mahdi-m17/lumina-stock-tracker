@@ -260,7 +260,7 @@ export type PaperOrder = {
 };
 
 export type BrokerConnection = {
-  provider: "meridian-paper" | "demo-broker";
+  provider: "lumina-paper" | "demo-broker";
   connected: boolean;
   accountLabel: string;
   connectedAt?: string;

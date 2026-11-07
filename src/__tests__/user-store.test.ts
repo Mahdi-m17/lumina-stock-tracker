@@ -103,7 +103,7 @@ describe("Lumina User & Desk Store with Scalable Persistence", () => {
       cash: 100_000,
       currency: "USD",
       broker: {
-        provider: "meridian-paper" as const,
+        provider: "lumina-paper" as const,
         connected: true,
         accountLabel: "Lumina Paper Desk",
       },

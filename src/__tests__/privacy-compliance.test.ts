@@ -55,7 +55,7 @@ test("GDPR & CCPA Privacy Compliance Suite", async (t) => {
       cash: 50000,
       currency: "USD",
       brokerConnected: true,
-      brokerProvider: "meridian-paper",
+      brokerProvider: "lumina-paper",
       brokerLabel: "Lumina Paper Desk",
       updatedAt: new Date().toISOString(),
       positions: [{ symbol: "AAPL", shares: 10, avgCost: 150 }],

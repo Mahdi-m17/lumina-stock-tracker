@@ -88,7 +88,7 @@ export async function PUT(request: NextRequest) {
   }
 
   const currency = typeof raw.currency === "string" && isValidCurrency(raw.currency) ? raw.currency.toUpperCase() : "USD";
-  const brokerProvider = raw.broker?.provider === "demo-broker" ? "demo-broker" : "meridian-paper";
+  const brokerProvider = raw.broker?.provider === "demo-broker" ? "demo-broker" : "lumina-paper";
   const brokerLabel = typeof raw.broker?.accountLabel === "string" ? raw.broker.accountLabel.slice(0, 60) : "Lumina Paper Desk";
 
   const sanitizedPositions: PaperPosition[] = [];

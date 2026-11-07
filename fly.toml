@@ -1,6 +1,6 @@
-# fly.toml app configuration file generated for Meridian
+# fly.toml app configuration file generated for Lumina
 
-app = 'meridian-stock-tracker'
+app = 'lumina-stock-tracker'
 primary_region = 'iad'
 
 [build]

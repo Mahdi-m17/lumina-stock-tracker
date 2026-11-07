@@ -183,7 +183,6 @@ const COMMON_WEAK_PASSWORDS = new Set([
   "welcome1",
   "changeme",
   "lumina123",
-  "meridian123",
   "default",
   "letmein123",
 ]);

@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS paper_accounts (
   cash REAL NOT NULL DEFAULT 100000.0,
   currency TEXT NOT NULL DEFAULT 'USD',
   broker_connected INTEGER NOT NULL DEFAULT 0,
-  broker_provider TEXT NOT NULL DEFAULT 'meridian-paper',
+  broker_provider TEXT NOT NULL DEFAULT 'lumina-paper',
   broker_label TEXT NOT NULL DEFAULT 'Lumina Paper Desk',
   updated_at TEXT NOT NULL
 );

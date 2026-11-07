@@ -954,7 +954,7 @@ export async function loadPaperAccount(userId: string): Promise<PaperAccount | n
     cash: accRow.cash,
     currency: accRow.currency,
     broker: {
-      provider: (accRow.broker_provider as "meridian-paper" | "demo-broker") || "meridian-paper",
+      provider: (accRow.broker_provider as "lumina-paper" | "demo-broker") || "lumina-paper",
       connected: Boolean(accRow.broker_connected),
       accountLabel: accRow.broker_label,
     },
@@ -996,7 +996,7 @@ export async function savePaperAccount(userId: string, account: PaperAccount): P
       account.cash,
       account.currency || "USD",
       account.broker?.connected ? 1 : 0,
-      account.broker?.provider || "meridian-paper",
+      account.broker?.provider || "lumina-paper",
       account.broker?.accountLabel || "Lumina Paper Desk",
       now,
     );
@@ -1047,7 +1047,7 @@ export async function executePaperOrder(
     // Ensure account row exists
     db.prepare(`
       INSERT INTO paper_accounts (user_id, cash, currency, broker_connected, broker_provider, broker_label, updated_at)
-      VALUES (?, ?, 'USD', 1, 'meridian-paper', 'Lumina Paper Desk', ?)
+      VALUES (?, ?, 'USD', 1, 'lumina-paper', 'Lumina Paper Desk', ?)
       ON CONFLICT(user_id) DO UPDATE SET cash = excluded.cash, updated_at = excluded.updated_at
     `).run(userId, newCash, now);
 

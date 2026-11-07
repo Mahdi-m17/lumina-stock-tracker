@@ -163,7 +163,7 @@ export function SmartAlertEngine() {
         }
 
         if (includeDigest && prefs.dailySummary && quotes.length) {
-          const digestKey = `meridian-digest-${user.id}-${today}`;
+          const digestKey = `lumina-digest-${user.id}-${today}`;
           if (!localStorage.getItem(digestKey)) {
             const letter = composeDigestEmail(quotes, { firstName, kind: "daily" });
             const channels: AlertChannel[] = ["inapp"];

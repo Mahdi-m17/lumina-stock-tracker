@@ -157,7 +157,7 @@ describe("Penetration Testing & Red-Team Scenario Suite", () => {
       await savePaperAccount(reg1.user.id, {
         cash: 500_000,
         currency: "USD",
-        broker: { provider: "meridian-paper", connected: true, accountLabel: "Fund 1 Main" },
+        broker: { provider: "lumina-paper", connected: true, accountLabel: "Fund 1 Main" },
         positions: [],
         orders: [],
       });

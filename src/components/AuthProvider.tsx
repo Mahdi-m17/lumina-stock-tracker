@@ -89,10 +89,10 @@ type AuthContextValue = {
   requireAuthPath: (next?: string) => string;
 };
 
-const USERS_KEY = "meridian-users-v1";
-const SESSION_KEY = "meridian-session-v1";
-const REMEMBER_KEY = "meridian-remember-email";
-const LOCK_KEY = "meridian-lockout-v1";
+const USERS_KEY = "lumina-users-v1";
+const SESSION_KEY = "lumina-session-v1";
+const REMEMBER_KEY = "lumina-remember-email";
+const LOCK_KEY = "lumina-lockout-v1";
 const MIN_PASSWORD_LENGTH = 8;
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const IDLE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -199,7 +199,7 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
     const next = await hashPassword(password, parts[2]);
     return timingSafeEqual(next, stored);
   }
-  const legacy = await sha256Hex(`meridian:${password}`);
+  const legacy = await sha256Hex(`lumina:${password}`);
   return timingSafeEqual(legacy, stored);
 }
 
@@ -315,7 +315,9 @@ export function wipeLuminaLocalData() {
     const keys: string[] = [];
     for (let i = 0; i < store.length; i++) {
       const key = store.key(i);
-      if (key && key.startsWith("meridian") && key !== "meridian-theme-v1") keys.push(key);
+      if (key && key.startsWith("lumina") && key !== "lumina-theme-v1") {
+        keys.push(key);
+      }
     }
     keys.forEach((key) => store.removeItem(key));
   };
@@ -393,15 +395,15 @@ function readUsers(): StoredUser[] {
 }
 
 function userKey(userId: string, suffix: string) {
-  return `meridian-user-${userId}-${suffix}`;
+  return `lumina-user-${userId}-${suffix}`;
 }
 
 function migrateUserStorage(fromId: string, toId: string) {
   if (fromId === toId || typeof window === "undefined") return;
   const suffixes = ["favorites", "tracked", "alerts", "prefs", "inbox", "paper-v1", "dashboard-v1"];
   for (const suffix of suffixes) {
-    const prev = localStorage.getItem(`meridian-user-${fromId}-${suffix}`);
-    const nextKey = `meridian-user-${toId}-${suffix}`;
+    const prev = localStorage.getItem(`lumina-user-${fromId}-${suffix}`);
+    const nextKey = `lumina-user-${toId}-${suffix}`;
     if (prev && !localStorage.getItem(nextKey)) localStorage.setItem(nextKey, prev);
   }
 }
@@ -1057,8 +1059,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       alerts,
       prefs,
       notifications,
-      notes: readJson<Record<string, string>>("meridian-stock-notes-v1", {}),
-      recents: readJson<string[]>("meridian-recent-symbols-v1", []),
+      notes: readJson<Record<string, string>>("lumina-stock-notes-v1", {}),
+      recents: readJson<string[]>("lumina-recent-symbols-v1", []),
       paper: readJson<unknown>(userKey(user.id, "paper-v1"), null),
       dashboard: readJson<unknown>(userKey(user.id, "dashboard-v1"), null),
     };

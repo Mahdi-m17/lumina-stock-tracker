@@ -48,7 +48,7 @@ export function DashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    const raw = localStorage.getItem(`meridian-user-${user.id}-dashboard-v1`);
+    const raw = localStorage.getItem(`lumina-user-${user.id}-dashboard-v1`);
     if (raw) {
       try {
         setLayout({ ...DEFAULT_LAYOUT, ...(JSON.parse(raw) as DashboardLayout) });
@@ -108,7 +108,7 @@ export function DashboardPage() {
   const saveLayout = (next: DashboardLayout) => {
     setLayout(next);
     if (user) {
-      localStorage.setItem(`meridian-user-${user.id}-dashboard-v1`, JSON.stringify(next));
+      localStorage.setItem(`lumina-user-${user.id}-dashboard-v1`, JSON.stringify(next));
     }
   };
 

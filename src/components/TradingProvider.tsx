@@ -22,7 +22,7 @@ function defaultAccount(): PaperAccount {
     positions: [],
     orders: [],
     broker: {
-      provider: "meridian-paper",
+      provider: "lumina-paper",
       connected: false,
       accountLabel: `${SITE_NAME} Paper Desk`,
     },
@@ -43,7 +43,7 @@ type TradingValue = {
 const TradingContext = createContext<TradingValue | null>(null);
 
 function storageKey(userId: string) {
-  return `meridian-user-${userId}-paper-v1`;
+  return `lumina-user-${userId}-paper-v1`;
 }
 
 function readAccount(userId: string): PaperAccount {
@@ -57,6 +57,7 @@ function readAccount(userId: string): PaperAccount {
       broker: {
         ...defaultAccount().broker,
         ...parsed.broker,
+        provider: parsed.broker?.provider === "demo-broker" ? "demo-broker" : "lumina-paper",
         accountLabel: `${SITE_NAME} Paper Desk`,
       },
     };
@@ -132,7 +133,7 @@ export function TradingProvider({ children }: { children: ReactNode }) {
     persist({
       ...account,
       broker: {
-        provider: "meridian-paper",
+        provider: "lumina-paper",
         connected: true,
         accountLabel: `${SITE_NAME} Paper Desk`,
         connectedAt: new Date().toISOString(),
@@ -153,7 +154,7 @@ export function TradingProvider({ children }: { children: ReactNode }) {
     persist({
       ...defaultAccount(),
       broker: {
-        provider: "meridian-paper",
+        provider: "lumina-paper",
         connected: true,
         accountLabel: `${SITE_NAME} Paper Desk`,
         connectedAt: new Date().toISOString(),

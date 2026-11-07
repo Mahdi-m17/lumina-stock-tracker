@@ -21,8 +21,8 @@ type WorkspaceValue = {
   setCommandOpen: (open: boolean) => void;
 };
 
-const RECENT_KEY = "meridian-recent-symbols-v1";
-const NOTES_KEY = "meridian-stock-notes-v1";
+const RECENT_KEY = "lumina-recent-symbols-v1";
+const NOTES_KEY = "lumina-stock-notes-v1";
 
 const WorkspaceContext = createContext<WorkspaceValue | null>(null);
 

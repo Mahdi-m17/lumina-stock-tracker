@@ -124,7 +124,7 @@ fly secrets set FINNHUB_API_KEY=... ALPHA_VANTAGE_API_KEY=...
 fly deploy
 ```
 
-`fly.toml` still uses the app name `meridian-stock-tracker`. Change `app = '...'` if that name is taken, then `fly apps create <new-name>`.
+`fly.toml` uses the app name `lumina-stock-tracker`. Change `app = '...'` if that name is taken, then `fly apps create <new-name>`.
 
 ---
 

@@ -46,12 +46,12 @@ export function getDb(): DatabaseSync {
 
   const db = new DatabaseSync(dbFilePath);
 
-  // Configure high-concurrency, high-durability PRAGMA settings
+  // Configure high-concurrency, high-durability PRAGMA settings with immediate busy timeout
   db.exec(`
+    PRAGMA busy_timeout = 10000;
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
     PRAGMA foreign_keys = ON;
-    PRAGMA busy_timeout = 5000;
     PRAGMA cache_size = -64000;
   `);
 

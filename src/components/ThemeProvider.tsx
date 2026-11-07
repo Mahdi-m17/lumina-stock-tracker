@@ -18,7 +18,7 @@ type ThemeValue = {
   toggleTheme: () => void;
 };
 
-const THEME_KEY = "meridian-theme-v1";
+const THEME_KEY = "lumina-theme-v1";
 const ThemeContext = createContext<ThemeValue | null>(null);
 
 function applyTheme(mode: ThemeMode) {
