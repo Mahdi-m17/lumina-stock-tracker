@@ -25,8 +25,21 @@ export function SignInPage() {
   const resetOk = params.get("reset") === "1";
 
   useEffect(() => {
-    setEmail(getRememberedEmail());
-  }, []);
+    const remembered = getRememberedEmail();
+    const emailParam = params.get("email");
+    if (emailParam) {
+      setEmail(emailParam);
+    } else if (remembered) {
+      setEmail(remembered);
+    }
+    if (params.get("mfa") === "1") {
+      setMfaRequired(true);
+    }
+    const errParam = params.get("error");
+    if (errParam) {
+      setError(errParam);
+    }
+  }, [params]);
 
   useEffect(() => {
     if (!loading && user) router.replace(next);
@@ -77,7 +90,15 @@ export function SignInPage() {
 
           {!mfaRequired && (
             <>
-              <GoogleAuthButton mode="signin" onError={setError} onSuccess={() => router.push(next)} />
+              <GoogleAuthButton
+                mode="signin"
+                onError={setError}
+                onSuccess={() => router.push(next)}
+                onMfaRequired={(mfaEmail) => {
+                  if (mfaEmail) setEmail(mfaEmail);
+                  setMfaRequired(true);
+                }}
+              />
               <AuthDivider />
             </>
           )}

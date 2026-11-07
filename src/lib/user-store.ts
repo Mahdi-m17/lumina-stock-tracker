@@ -641,6 +641,35 @@ export async function disableUserMfa(
   });
 }
 
+export function verifyUserMfaCode(userId: string, code: string): boolean {
+  return transaction((db) => {
+    const row = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as unknown as DbUserRow | undefined;
+    if (!row || !row.mfa_enabled) return true;
+    const cleanCode = code.trim();
+    if (!cleanCode) return false;
+
+    const totpValid = row.mfa_secret ? verifyTotpCode(row.mfa_secret, cleanCode) : false;
+    if (totpValid) return true;
+
+    if (row.mfa_backup_codes) {
+      try {
+        const hashedCodes = JSON.parse(row.mfa_backup_codes) as string[];
+        const check = verifyAndConsumeBackupCode(cleanCode, hashedCodes);
+        if (check.valid) {
+          db.prepare("UPDATE users SET mfa_backup_codes = ? WHERE id = ?").run(
+            JSON.stringify(check.remainingHashedCodes),
+            row.id,
+          );
+          return true;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return false;
+  });
+}
+
 export async function updateUserPassword(
   userId: string,
   currentPassword: string,

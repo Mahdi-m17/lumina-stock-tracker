@@ -47,7 +47,7 @@ type AuthContextValue = {
   hostReady: boolean;
   signUp: (name: string, email: string, password: string, username?: string) => Promise<string | null>;
   signIn: (email: string, password: string, remember?: boolean, mfaCode?: string) => Promise<string | null>;
-  signInWithGoogle: (credential: string) => Promise<string | null>;
+  signInWithGoogle: (credential: string, mfaCode?: string) => Promise<string | null>;
   signOut: () => void;
   listCensus: () => AccountCensus[];
   setAccountRole: (userId: string, role: "admin" | "member") => Promise<string | null>;
@@ -807,12 +807,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signInWithGoogle = useCallback(
-    async (credential: string) => {
+    async (credential: string, mfaCode?: string) => {
       const res = await fetch("/api/auth/google", {
         method: "POST",
         credentials: "include",
         headers: hostAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ credential }),
+        body: JSON.stringify({ credential, mfaCode }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -821,7 +821,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sub?: string;
         user?: ServerPublicUser;
         sid?: string;
+        mfaRequired?: boolean;
       };
+      if (data.mfaRequired) {
+        return "MFA_REQUIRED";
+      }
       if (!res.ok) {
         return typeof data.error === "string" ? data.error : "Google sign-in failed.";
       }
