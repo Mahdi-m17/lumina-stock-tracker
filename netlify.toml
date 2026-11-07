@@ -5,8 +5,8 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
-  NEXT_PUBLIC_GOOGLE_CLIENT_ID = "1006668895034-ov99po03g1b9hedphnqlp0sraqfqkrco.apps.googleusercontent.com"
-  GOOGLE_CLIENT_ID = "1006668895034-ov99po03g1b9hedphnqlp0sraqfqkrco.apps.googleusercontent.com"
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID = "677942049902-m8s1n7bhaphr07mr9gbh3qhvkt3egud2.apps.googleusercontent.com"
+  GOOGLE_CLIENT_ID = "677942049902-m8s1n7bhaphr07mr9gbh3qhvkt3egud2.apps.googleusercontent.com"
   NEXT_PUBLIC_SITE_OWNER_EMAIL = "mahdimhd707@gmail.com"
   NEXT_PUBLIC_SITE_URL = "https://lumina-stock-tracker.netlify.app"
 

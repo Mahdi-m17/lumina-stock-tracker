@@ -7,7 +7,7 @@
  * 4. Development/test simulation support
  */
 
-const DEFAULT_GOOGLE_CLIENT_ID = "1006668895034-ov99po03g1b9hedphnqlp0sraqfqkrco.apps.googleusercontent.com";
+const DEFAULT_GOOGLE_CLIENT_ID = "677942049902-m8s1n7bhaphr07mr9gbh3qhvkt3egud2.apps.googleusercontent.com";
 
 /** Public OAuth client id (safe to expose). Server prefers GOOGLE_CLIENT_ID if set. */
 export function googleClientId(): string {
