@@ -147,7 +147,7 @@ export function GoogleAuthButton({ mode, beforeContinue, onError, onSuccess, onM
       const host = slotRef.current;
       if (!host || !window.google?.accounts?.id) return;
       const width = Math.min(400, Math.max(240, Math.floor(host.getBoundingClientRect().width || 320)));
-      if (host.childElementCount > 0 && Math.abs(width - lastWidth) < 8 && host.dataset.theme === theme) return;
+      if (host.dataset.rendered === "true" && Math.abs(width - lastWidth) < 8 && host.dataset.theme === theme) return;
       lastWidth = width;
       host.dataset.theme = theme;
       host.innerHTML = "";
@@ -159,6 +159,7 @@ export function GoogleAuthButton({ mode, beforeContinue, onError, onSuccess, onM
         shape: "pill",
         width,
       });
+      host.dataset.rendered = "true";
     };
 
     paint();
@@ -175,13 +176,15 @@ export function GoogleAuthButton({ mode, beforeContinue, onError, onSuccess, onM
       return;
     }
     setBusy(true);
-    const demoPayload = Buffer.from(
-      JSON.stringify({
-        email: demoEmail.trim().toLowerCase(),
-        name: demoEmail.split("@")[0].replace(".", " "),
-        sub: `demo_sub_${Date.now()}`,
-      }),
-    ).toString("base64");
+    const rawPayload = JSON.stringify({
+      email: demoEmail.trim().toLowerCase(),
+      name: demoEmail.split("@")[0].replace(".", " "),
+      sub: `demo_sub_${Date.now()}`,
+    });
+    const demoPayload =
+      typeof window !== "undefined" && typeof window.btoa === "function"
+        ? window.btoa(unescape(encodeURIComponent(rawPayload)))
+        : Buffer.from(rawPayload).toString("base64");
 
     const err = await signInRef.current(`demo_google_credential:${demoPayload}`);
     setBusy(false);
@@ -278,7 +281,18 @@ export function GoogleAuthButton({ mode, beforeContinue, onError, onSuccess, onM
     <div className="space-y-2">
       <Script src={GIS_SRC} strategy="afterInteractive" onReady={() => setScriptReady(true)} />
       {busy && <p className="text-sm text-[var(--muted)] text-center animate-pulse">Continuing with Google…</p>}
-      <div ref={slotRef} className="google-auth-slot flex justify-center" />
+      <div ref={slotRef} className="google-auth-slot flex justify-center min-h-[44px] items-center">
+        {!scriptReady && (
+          <a
+            href="/api/auth/google?action=redirect"
+            className="btn-google w-full flex items-center justify-center gap-2"
+            title="Continue with Google"
+          >
+            <GoogleMark />
+            <span>{mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
+          </a>
+        )}
+      </div>
       <div className="text-center">
         <a
           href="/api/auth/google?action=redirect"
