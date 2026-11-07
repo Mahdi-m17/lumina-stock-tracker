@@ -18,7 +18,7 @@
   "dependencies": {
     "next": "^15.5.29",
     "nodemailer": "^9.1.1",
-    "react": "^19.1.1",
+    "react": "^19.3.1",
     "react-dom": "^19.1.1",
     "recharts": "^3.1.2"
   },
@@ -28,7 +28,7 @@
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^22.17.2",
     "@types/nodemailer": "^8.0.1",
-    "@types/react": "^19.1.10",
+    "@types/react": "^19.3.0",
     "@types/react-dom": "^19.1.7",
     "eslint": "^9.33.0",
     "eslint-config-next": "^15.5.2",
