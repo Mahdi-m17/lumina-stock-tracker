@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
-    "@netlify/plugin-nextjs": "^5.15.13",
+    "@netlify/plugin-nextjs": "^5.16.6",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^22.17.2",
     "@types/nodemailer": "^8.0.1",
