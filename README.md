@@ -11,7 +11,7 @@
 > **See the market clearly.**  
 > Lumina is an enterprise-grade financial intelligence and discovery platform combining real-time equity analytics, full-featured paper trading, Write-Ahead Logging SQLite persistence, multi-tier caching, automated disaster recovery, and an extensive application security framework.
 
-**Live Production Deployment:** [https://lumina-production-d35f.up.railway.app/](https://lumina-production-d35f.up.railway.app/)
+**Live Production Deployment:** [https://lumina-stock-tracker.netlify.app](https://lumina-stock-tracker.netlify.app)
 
 ---
 
