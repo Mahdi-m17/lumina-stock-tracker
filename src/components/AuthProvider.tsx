@@ -808,78 +808,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(
     async (credential: string, mfaCode?: string) => {
-      const res = await fetch("/api/auth/google", {
-        method: "POST",
-        credentials: "include",
-        headers: hostAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ credential, mfaCode }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        email?: string;
-        name?: string;
-        sub?: string;
-        user?: ServerPublicUser;
-        sid?: string;
-        mfaRequired?: boolean;
-      };
-      if (data.mfaRequired) {
-        return "MFA_REQUIRED";
-      }
-      if (!res.ok) {
-        return typeof data.error === "string" ? data.error : "Google sign-in failed.";
-      }
-      const cleanEmail = (data.email ?? "").trim().toLowerCase();
-      const name = (data.name ?? "").trim().slice(0, 80) || cleanEmail.split("@")[0] || "Google user";
-      const sub = (data.sub ?? "").trim();
-      if (!cleanEmail) return "Google did not share an email address.";
-
-      const users = readUsers();
-      const existing = users.find((u) => u.email === cleanEmail);
-      if (existing) {
-        existing.googleSub = existing.googleSub || sub;
-        existing.authProvider = isGoogleSentinel(existing.passwordHash) ? "google" : "both";
-        if (name && existing.name === existing.email.split("@")[0]) existing.name = name;
-      } else {
-        const locked = configuredOwnerEmail();
-        const role: UserRole = locked
-          ? cleanEmail === locked
-            ? "owner"
-            : "member"
-          : users.some((u) => u.role === "owner")
-            ? "member"
-            : "owner";
-        users.push({
-          id: data.user?.id ?? crypto.randomUUID(),
-          name,
-          username: data.user?.username ?? allocateUsername(usernameFromEmail(cleanEmail), users.map((u) => u.username)),
-          email: cleanEmail,
-          createdAt: new Date().toISOString(),
-          passwordHash: GOOGLE_PASSWORD_SENTINEL,
-          role,
-          authProvider: "google",
-          googleSub: sub,
+      try {
+        const res = await fetch("/api/auth/google", {
+          method: "POST",
+          credentials: "include",
+          headers: hostAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ credential, mfaCode }),
         });
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          email?: string;
+          name?: string;
+          sub?: string;
+          user?: ServerPublicUser;
+          sid?: string;
+          mfaRequired?: boolean;
+        };
+        if (data.mfaRequired) {
+          return "MFA_REQUIRED";
+        }
+        if (!res.ok) {
+          return typeof data.error === "string" && data.error ? data.error : "Google sign-in failed. Please try again.";
+        }
+        const cleanEmail = (data.email ?? "").trim().toLowerCase();
+        const name = (data.name ?? "").trim().slice(0, 80) || cleanEmail.split("@")[0] || "Google user";
+        const sub = (data.sub ?? "").trim();
+        if (!cleanEmail) return "Google did not share an email address.";
+
+        const users = readUsers();
+        const existing = users.find((u) => u.email === cleanEmail);
+        if (existing) {
+          existing.googleSub = existing.googleSub || sub;
+          existing.authProvider = isGoogleSentinel(existing.passwordHash) ? "google" : "both";
+          if (name && existing.name === existing.email.split("@")[0]) existing.name = name;
+        } else {
+          const locked = configuredOwnerEmail();
+          const role: UserRole = locked
+            ? cleanEmail === locked
+              ? "owner"
+              : "member"
+            : users.some((u) => u.role === "owner")
+              ? "member"
+              : "owner";
+          users.push({
+            id: data.user?.id ?? crypto.randomUUID(),
+            name,
+            username: data.user?.username ?? allocateUsername(usernameFromEmail(cleanEmail), users.map((u) => u.username)),
+            email: cleanEmail,
+            createdAt: new Date().toISOString(),
+            passwordHash: GOOGLE_PASSWORD_SENTINEL,
+            role,
+            authProvider: "google",
+            googleSub: sub,
+          });
+        }
+        const roster = assignRoles(users);
+        persistUsers(roster);
+        let current = roster.find((u) => u.email === cleanEmail);
+        if (!current) return "Could not open that Google account.";
+        if (data.user) current = adoptServerUser(current, data.user);
+        writeSession(current.id, true);
+        if (typeof data.sid === "string") rememberHostSid(data.sid, true);
+        const bound = currentHostSid();
+        if (bound) {
+          setHostSid(bound);
+          setHostReady(true);
+        }
+        localStorage.setItem(REMEMBER_KEY, cleanEmail);
+        clearAuthFailures(cleanEmail);
+        const safe = toPublicUser(current);
+        setUser(safe);
+        loadUserData(safe);
+        pushDesk(current.id);
+        return null;
+      } catch (err) {
+        console.error("[AuthProvider] signInWithGoogle error:", err);
+        return err instanceof Error ? err.message : "Google sign-in network error.";
       }
-      const roster = assignRoles(users);
-      persistUsers(roster);
-      let current = roster.find((u) => u.email === cleanEmail);
-      if (!current) return "Could not open that Google account.";
-      if (data.user) current = adoptServerUser(current, data.user);
-      writeSession(current.id, true);
-      if (typeof data.sid === "string") rememberHostSid(data.sid, true);
-      const bound = currentHostSid();
-      if (bound) {
-        setHostSid(bound);
-        setHostReady(true);
-      }
-      localStorage.setItem(REMEMBER_KEY, cleanEmail);
-      clearAuthFailures(cleanEmail);
-      const safe = toPublicUser(current);
-      setUser(safe);
-      loadUserData(safe);
-      pushDesk(current.id);
-      return null;
     },
     [adoptServerUser, loadUserData, persistUsers, pushDesk],
   );

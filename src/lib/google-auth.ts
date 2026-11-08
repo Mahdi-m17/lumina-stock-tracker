@@ -170,7 +170,10 @@ export async function verifyGoogleIdToken(credential: string): Promise<
     }
 
     const info = (await res.json()) as GoogleTokenInfo;
-    if (info.aud !== clientId) {
+    const tokenAud = (info.aud ?? "").trim();
+    const tokenAzp = ((info as { azp?: string }).azp ?? "").trim();
+    if (tokenAud !== clientId && tokenAzp !== clientId) {
+      console.warn(`[GoogleAuth] Client ID mismatch. Expected: ${clientId}, received aud: ${tokenAud}, azp: ${tokenAzp}`);
       return { ok: false, error: "Google sign-in is not set up for this site." };
     }
     const issuer = info.iss ?? "";

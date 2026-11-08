@@ -6,6 +6,7 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { SCHEMA_SQL } from "./schema";
 import { encryptBuffer } from "@/lib/crypto-server";
 
@@ -17,7 +18,45 @@ export function resolveDataDir(): string {
   if (explicit) return explicit;
   const volume = (process.env.RAILWAY_VOLUME_MOUNT_PATH ?? "").trim();
   if (volume) return volume;
-  return path.join(process.cwd(), "data");
+
+  // On serverless hosting (Netlify, AWS Lambda, Vercel), root is read-only (EROFS).
+  // os.tmpdir() (/tmp) is the only writable filesystem location.
+  const isServerless = Boolean(
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    process.env.VERCEL
+  );
+
+  if (isServerless) {
+    const tmpData = path.join(os.tmpdir(), "lumina-data");
+    try {
+      if (!fs.existsSync(tmpData)) fs.mkdirSync(tmpData, { recursive: true });
+      return tmpData;
+    } catch {
+      return os.tmpdir();
+    }
+  }
+
+  const defaultDir = path.join(process.cwd(), "data");
+  try {
+    if (!fs.existsSync(defaultDir)) {
+      fs.mkdirSync(defaultDir, { recursive: true });
+    }
+    return defaultDir;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (code === "EROFS" || code === "EACCES" || code === "EPERM") {
+      const tmpData = path.join(os.tmpdir(), "lumina-data");
+      try {
+        if (!fs.existsSync(tmpData)) fs.mkdirSync(tmpData, { recursive: true });
+        return tmpData;
+      } catch {
+        return os.tmpdir();
+      }
+    }
+    return defaultDir;
+  }
 }
 
 export function resolveDbPath(): string {
@@ -38,22 +77,47 @@ export function resolveDbPath(): string {
 export function getDb(): DatabaseSync {
   if (globalDb) return globalDb;
 
-  const dbFilePath = resolveDbPath();
+  let db: DatabaseSync;
+  let dbFilePath = resolveDbPath();
   const dir = path.dirname(dbFilePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    db = new DatabaseSync(dbFilePath);
+  } catch (err) {
+    console.warn(`[Lumina DB] Could not initialize database at ${dbFilePath}, attempting fallback:`, err);
+    try {
+      const fallbackPath = path.join(os.tmpdir(), "lumina-fallback.sqlite");
+      db = new DatabaseSync(fallbackPath);
+      dbFilePath = fallbackPath;
+    } catch (tmpErr) {
+      console.warn(`[Lumina DB] Could not initialize fallback database, using in-memory:`, tmpErr);
+      db = new DatabaseSync(":memory:");
+      dbFilePath = ":memory:";
+    }
   }
 
-  const db = new DatabaseSync(dbFilePath);
+  // Configure high-concurrency PRAGMA settings with immediate busy timeout
+  try {
+    db.exec("PRAGMA busy_timeout = 10000;");
+    db.exec("PRAGMA synchronous = NORMAL;");
+    db.exec("PRAGMA foreign_keys = ON;");
+    db.exec("PRAGMA cache_size = -64000;");
+  } catch {
+    /* ignore PRAGMA failure */
+  }
 
-  // Configure high-concurrency, high-durability PRAGMA settings with immediate busy timeout
-  db.exec(`
-    PRAGMA busy_timeout = 10000;
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
-    PRAGMA foreign_keys = ON;
-    PRAGMA cache_size = -64000;
-  `);
+  try {
+    db.exec("PRAGMA journal_mode = WAL;");
+  } catch {
+    try {
+      db.exec("PRAGMA journal_mode = DELETE;");
+    } catch {
+      /* ignore journal mode failure in memory or serverless */
+    }
+  }
 
   if (!migrationCompleted) {
     runMigrations(db);
