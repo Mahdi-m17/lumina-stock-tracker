@@ -139,6 +139,73 @@ export function isValidRole(role: string): role is ValidRole {
   return role === "owner" || role === "admin" || role === "member";
 }
 
+export const VALID_SORT_DIRECTIONS = ["ASC", "DESC"] as const;
+export type ValidSortDirection = (typeof VALID_SORT_DIRECTIONS)[number];
+
+export function isValidSortDirection(direction: unknown): direction is ValidSortDirection {
+  if (typeof direction !== "string") return false;
+  const upper = direction.trim().toUpperCase();
+  return upper === "ASC" || upper === "DESC";
+}
+
+export function parseSortDirection(raw: unknown, fallback: ValidSortDirection = "DESC"): ValidSortDirection {
+  if (typeof raw !== "string") return fallback;
+  const upper = raw.trim().toUpperCase();
+  return upper === "ASC" || upper === "DESC" ? upper : fallback;
+}
+
+/**
+ * Validates dynamic SQL identifiers (e.g., column names, table names) against a strict fixed allowlist.
+ * Parameterized queries protect data values, but CANNOT parameterize SQL identifiers (tables, columns, order clauses).
+ * Any identifier not strictly included in the allowlist is rejected and falls back safely to null or a defined default.
+ */
+export function validateDynamicIdentifier<T extends string>(
+  identifier: unknown,
+  allowlist: readonly T[] | Set<T>,
+  fallback?: T,
+): T | null {
+  if (typeof identifier !== "string" || !identifier.trim()) {
+    return fallback ?? null;
+  }
+  const clean = identifier.trim().toLowerCase();
+  const allowedList = Array.isArray(allowlist) ? allowlist : Array.from(allowlist);
+  const match = allowedList.find((item) => item.toLowerCase() === clean);
+  return match ?? fallback ?? null;
+}
+
+/** Fixed allowlists for database tables and query columns to prevent identifier injection */
+export const ALLOWED_SYSTEM_TABLES = [
+  "users",
+  "sessions",
+  "desks",
+  "paper_accounts",
+  "paper_positions",
+  "paper_orders",
+  "market_cache",
+  "security_audit_logs",
+  "security_alerts",
+  "schema_migrations",
+] as const;
+export type AllowedSystemTable = (typeof ALLOWED_SYSTEM_TABLES)[number];
+
+export const ALLOWED_AUDIT_SORT_COLUMNS = [
+  "timestamp",
+  "level",
+  "category",
+  "event",
+  "ip",
+  "status",
+] as const;
+export type AllowedAuditSortColumn = (typeof ALLOWED_AUDIT_SORT_COLUMNS)[number];
+
+export const ALLOWED_ALERT_SORT_COLUMNS = [
+  "timestamp",
+  "severity",
+  "alert_type",
+  "acknowledged",
+] as const;
+export type AllowedAlertSortColumn = (typeof ALLOWED_ALERT_SORT_COLUMNS)[number];
+
 const SENSITIVE_KEY_RE = /password|token|secret|auth|bearer|cookie|credential|salt|sub|key|apikey/i;
 
 /** Recursively scrubs passwords, tokens, and secrets from logging objects and error diagnostics. */
@@ -232,5 +299,45 @@ export function validatePasswordStrength(password: string): { ok: true } | { ok:
   }
 
   return { ok: true };
+}
+
+/**
+ * Sanitizes database and internal engine error messages before returning them to clients.
+ * Guarantees that internal SQL syntax, schema details, table names, constraint details, and file paths
+ * are never leaked to users or attackers.
+ */
+export function safeDbErrorMessage(error: unknown, fallback = "An unexpected error occurred."): string {
+  if (!error) return fallback;
+  const msg = typeof error === "string" ? error : (error as { message?: string })?.message || "";
+
+  // Translate specific constraints into safe, generic user-facing feedback without leaking schema details
+  if (/UNIQUE constraint failed: users\.(email|username)/i.test(msg)) {
+    return "An account with these credentials already exists.";
+  }
+  if (/CHECK constraint failed/i.test(msg) || /NOT NULL constraint failed/i.test(msg)) {
+    return "Invalid input data: one or more fields failed validation requirements.";
+  }
+  if (/FOREIGN KEY constraint failed/i.test(msg)) {
+    return "The requested referenced resource could not be found.";
+  }
+  if (/database is locked|busy/i.test(msg)) {
+    return "System is currently busy. Please retry in a few moments.";
+  }
+
+  // Strip file paths, table references, SQL keywords, and memory addresses
+  if (
+    /sqlite|syntax error|near ".*"|no such table|table .* has no column|SELECT|INSERT|UPDATE|DELETE|PRAGMA/i.test(
+      msg,
+    )
+  ) {
+    return fallback;
+  }
+
+  // Return fallback if message looks like an internal exception or stack trace
+  if (msg.includes("\n") || msg.includes(" at ") || msg.length > 120) {
+    return fallback;
+  }
+
+  return msg || fallback;
 }
 

@@ -41,7 +41,7 @@ export function resolveDataDir(): string {
   const defaultDir = path.join(process.cwd(), "data");
   try {
     if (!fs.existsSync(defaultDir)) {
-      fs.mkdirSync(defaultDir, { recursive: true });
+      fs.mkdirSync(defaultDir, { recursive: true, mode: 0o700 });
     }
     return defaultDir;
   } catch (err: unknown) {
@@ -83,9 +83,16 @@ export function getDb(): DatabaseSync {
 
   try {
     if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     }
     db = new DatabaseSync(dbFilePath);
+    try {
+      if (process.platform !== "win32" && fs.existsSync(dbFilePath)) {
+        fs.chmodSync(dbFilePath, 0o600);
+      }
+    } catch {
+      /* ignore file permission adjustment in non-posix or restricted environments */
+    }
   } catch (err) {
     console.warn(`[Lumina DB] Could not initialize database at ${dbFilePath}, attempting fallback:`, err);
     try {
@@ -105,6 +112,9 @@ export function getDb(): DatabaseSync {
     db.exec("PRAGMA synchronous = NORMAL;");
     db.exec("PRAGMA foreign_keys = ON;");
     db.exec("PRAGMA cache_size = -64000;");
+    // Security Hardening: Disable untrusted schema features & enable cell bounds checking
+    db.exec("PRAGMA trusted_schema = OFF;");
+    db.exec("PRAGMA cell_size_check = ON;");
   } catch {
     /* ignore PRAGMA failure */
   }
@@ -480,4 +490,45 @@ export function pruneExpiredRows() {
   } catch {
     db.exec("ROLLBACK;");
   }
+}
+
+export type DatabaseHardeningStatus = {
+  engine: "sqlite" | "external";
+  foreignKeysEnforced: boolean;
+  trustedSchemaDisabled: boolean;
+  cellSizeCheckEnabled: boolean;
+  journalMode: string;
+  defaultAccountsCount: number;
+  dynamicExtensionsDisabled: boolean;
+  networkListeningPort: null | number;
+  isPubliclyExposed: boolean;
+};
+
+/**
+ * Returns security audit status of the active database configuration.
+ */
+export function getDatabaseHardeningStatus(dbInstance?: DatabaseSync): DatabaseHardeningStatus {
+  const db = dbInstance ?? getDb();
+  const foreignKeys = (db.prepare("PRAGMA foreign_keys;").get() as { foreign_keys?: number } | undefined)?.foreign_keys === 1;
+  const trustedSchema = (db.prepare("PRAGMA trusted_schema;").get() as { trusted_schema?: number } | undefined)?.trusted_schema === 0;
+  const cellSizeCheck = (db.prepare("PRAGMA cell_size_check;").get() as { cell_size_check?: number } | undefined)?.cell_size_check === 1;
+  const journalMode = ((db.prepare("PRAGMA journal_mode;").get() as { journal_mode?: string } | undefined)?.journal_mode || "WAL").toUpperCase();
+
+  const defaultAccountsRow = db.prepare(`
+    SELECT COUNT(*) as count FROM users
+    WHERE LOWER(username) IN ('admin', 'administrator', 'root', 'test', 'guest', 'demo', 'default')
+       OR LOWER(email) IN ('admin@example.com', 'test@example.com', 'root@example.com')
+  `).get() as { count?: number } | undefined;
+
+  return {
+    engine: "sqlite",
+    foreignKeysEnforced: foreignKeys,
+    trustedSchemaDisabled: trustedSchema,
+    cellSizeCheckEnabled: cellSizeCheck,
+    journalMode,
+    defaultAccountsCount: defaultAccountsRow?.count ?? 0,
+    dynamicExtensionsDisabled: true, // node:sqlite disables runtime load_extension
+    networkListeningPort: null, // SQLite is an embedded engine with zero network listening sockets
+    isPubliclyExposed: false, // Database file is shielded by middleware and host permissions
+  };
 }

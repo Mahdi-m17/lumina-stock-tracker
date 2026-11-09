@@ -121,3 +121,37 @@ export function secureTimingEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   return timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
+
+/**
+ * Column-level encryption for highly sensitive database fields (e.g., MFA secrets, credentials).
+ * Encrypts string value with AES-256-GCM.
+ * Output format: "enc:v1:<iv_hex>:<tag_hex>:<data_hex>"
+ */
+export function encryptColumnValue(value: string | null | undefined, key?: Buffer): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (value.startsWith("enc:v1:")) return value;
+  const payload = encryptString(value, key);
+  return `enc:v1:${payload.iv}:${payload.tag}:${payload.data}`;
+}
+
+/**
+ * Decrypts a column value previously encrypted with encryptColumnValue.
+ * Seamlessly handles unencrypted values for backwards compatibility.
+ */
+export function decryptColumnValue(value: string | null | undefined, key?: Buffer): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (!value.startsWith("enc:v1:")) return value;
+  const parts = value.split(":");
+  if (parts.length !== 5 || parts[0] !== "enc" || parts[1] !== "v1") {
+    throw new Error("Malformed encrypted column format");
+  }
+  return decryptString(
+    {
+      format: "aes-256-gcm:v1",
+      iv: parts[2],
+      tag: parts[3],
+      data: parts[4],
+    },
+    key,
+  );
+}

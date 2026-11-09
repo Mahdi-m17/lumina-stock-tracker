@@ -97,6 +97,49 @@ Both `next.config.ts` (Next.js server) and `netlify.toml` (Netlify edge headers)
   - Lumina owner / admin accounts
 - Regularly rotate API keys (Finnhub, Alpha Vantage, Resend API key) and revoke inactive sessions in the Foundry ops console (`/ops`).
 
+### 7. Database Access Control & Least Privilege Hardening
+- **Process & Storage Isolation:**
+  - In Docker, Lumina runs as non-root user `USER node` with database directory permissions restricted (`chmod 0700 /app/data`, `chmod 0600 /app/data/lumina.sqlite`).
+- **Network Isolation:**
+  - Never bind database ports (5432, 3306) to public IP addresses (`0.0.0.0/0`).
+  - Deploy databases within private VPC subnets, Fly.io private 6PN mesh (`.internal`), or Railway private networking.
+- **Least Privilege Grants (No DROP/Admin Rights for Runtime):**
+  - Application runtime accounts are granted only `SELECT`, `INSERT`, `UPDATE`, `DELETE` on application tables.
+  - Prohibit `DROP TABLE`, `ALTER TABLE`, `TRUNCATE`, and superuser privileges for application runtime credentials.
+- **Separate DBA and Runtime Credentials:**
+  - Never configure application environment variables (`DATABASE_URL`, `.env`) with database administrator (`postgres`, `root`, `sa`) credentials.
+  - DBA actions are performed by authorized administrators through secure bastions with MFA.
+- **Quarterly Access & Account Reviews:**
+  - Audit accounts quarterly using `/api/ops/census` to recertify admin roles, enforce MFA, and revoke inactive sessions ($\ge 90$ days).
+
+### 8. Database Configuration Hardening & Engine Maintenance
+- **Disable Dangerous Database Extensions & Pragmas:**
+  - SQLite runs with `PRAGMA trusted_schema = OFF;` and `PRAGMA cell_size_check = ON;`, blocking untrusted schema execution and verifying btree cell bounds. Dynamic extensions (`load_extension`) are permanently disabled.
+  - For PostgreSQL / MySQL, revoke administrative procedural languages (`xp_cmdshell`, untrusted PL/Python) and public schema creation permissions.
+- **Zero Default or Test Accounts:**
+  - Production database schemas contain zero pre-seeded default or demo credentials.
+  - In client-server databases, disable or rename standard default accounts (`postgres`, `root`, `sa`, `test`).
+- **Audit Logging for Auth Failures & Admin Actions:**
+  - Failed logins (`AUTH_LOGIN_FAILURE`) and privileged operations (`ADMIN_ROLE_UPDATED`, `ADMIN_BACKUP_TRIGGERED`) are automatically recorded in `security_audit_logs`.
+  - Automatic alerts trigger upon 5 failed logins within 10 minutes or upon administrative role elevation.
+- **Database Engine Patching SLA:**
+  - Embedded engine updates track Node.js LTS releases. For managed external databases (AWS RDS, GCP Cloud SQL), enable automatic minor version upgrade maintenance windows.
+  - Patching SLA: Critical vulnerabilities remediated within 7 days; High vulnerabilities within 30 days.
+- **Strict Network Isolation:**
+  - Next.js edge middleware (`src/middleware.ts`) automatically returns HTTP 404 for any direct HTTP probe for `.sqlite`, `.sqlite-wal`, `.sqlite-shm`, `.db`, `.sql`, or `/data/*`.
+  - The database is completely shielded from public Internet access.
+
+### 9. Schema Changes, Migrations & Test Data Sanitization
+- **Automated Migration Security Audit:**
+  - Every schema migration is screened with `auditMigrationSql()` to ensure zero creation of database users, excessive grants, untrusted stored procedures, or hardcoded credentials.
+- **Mandatory Peer Code Review:**
+  - Schema files (`src/lib/db/**`, `schema.ts`, `sqlite.ts`, `migrations/**`) are locked via `.github/CODEOWNERS`.
+  - PRs touching schemas require code review and approval from an independent database/security reviewer other than the author before merging to protected branches.
+- **Zero Production Data in Development/Test Environments:**
+  - Never copy raw production databases to developer laptops or test environments.
+  - Run `npx tsx scripts/anonymize-db.ts <source> <target>` to scrub production snapshots (purges sessions, wipes MFA secrets, replaces names/emails with synthetic pseudonyms, replaces password hashes with test hashes, masks audit IPs to private subnets, and runs `VACUUM`).
+  - Alternatively, run `npx tsx scripts/anonymize-db.ts --generate-synthetic` to generate purely synthetic SQLite databases with zero production footprint.
+
 ---
 
 ## Netlify (zip or Git)

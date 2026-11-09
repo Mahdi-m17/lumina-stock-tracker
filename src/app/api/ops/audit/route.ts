@@ -41,8 +41,10 @@ export async function GET(request: NextRequest) {
   const level = searchParams.get("level") || undefined;
   const status = searchParams.get("status") || undefined;
   const search = searchParams.get("search") || undefined;
+  const sortBy = searchParams.get("sortBy") || undefined;
+  const sortOrder = searchParams.get("sortOrder") || undefined;
 
-  const { logs, total, retentionDays } = getAuditLogs({ limit, offset, category, level, status, search });
+  const { logs, total, retentionDays } = getAuditLogs({ limit, offset, category, level, status, search, sortBy, sortOrder });
   const { alerts, unacknowledgedCount } = getSecurityAlerts({ limit: 50 });
 
   return NextResponse.json(

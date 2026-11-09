@@ -3,13 +3,29 @@ import { clientIp, jsonError, tooMany } from "@/lib/api";
 import { encodeSessionCookie, withSessionCookie } from "@/lib/session";
 import { loginUser, toPublic } from "@/lib/user-store";
 import { recordAuditLog } from "@/lib/audit-logger";
+import {
+  clearAuthRisk,
+  generateRiskCaptcha,
+  getLoginRiskStatus,
+  recordAuthAttempt,
+  verifyRiskCaptcha,
+} from "@/lib/risk-auth";
 
 export async function POST(request: NextRequest) {
   const ip = clientIp(request);
-  const limited = tooMany(request, "auth-login", 20);
+  const limited = tooMany(request, "auth-login", 30);
   if (limited) return limited;
 
-  let body: { login?: unknown; email?: unknown; password?: unknown; mfaCode?: unknown; code?: unknown };
+  let body: {
+    login?: unknown;
+    email?: unknown;
+    password?: unknown;
+    mfaCode?: unknown;
+    code?: unknown;
+    remember?: unknown;
+    captchaToken?: unknown;
+    captchaAnswer?: unknown;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -35,6 +51,26 @@ export async function POST(request: NextRequest) {
       : typeof body.code === "string"
         ? body.code.trim()
         : undefined;
+  const remember = body.remember !== false;
+  const captchaToken = typeof body.captchaToken === "string" ? body.captchaToken : undefined;
+  const captchaAnswer = typeof body.captchaAnswer === "string" ? body.captchaAnswer : undefined;
+
+  // Risk Check: Check if risk signals justify requiring a CAPTCHA challenge
+  const risk = getLoginRiskStatus(ip, login);
+  if (risk.captchaRequired) {
+    const solved = verifyRiskCaptcha(captchaToken, captchaAnswer);
+    if (!solved) {
+      const challenge = generateRiskCaptcha();
+      return NextResponse.json(
+        {
+          error: "Elevated failed attempts detected. Please solve the security check below.",
+          captchaRequired: true,
+          challenge,
+        },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
 
   if (!login || !password) {
     void recordAuditLog({
@@ -49,8 +85,11 @@ export async function POST(request: NextRequest) {
     return jsonError("Enter your email or username, and password.", 400);
   }
 
-  const result = await loginUser(login, password, mfaCode);
+  const result = await loginUser(login, password, mfaCode, remember);
   if (!result.ok) {
+    recordAuthAttempt(ip, login, false);
+    const postRisk = getLoginRiskStatus(ip, login);
+
     if (result.mfaRequired) {
       void recordAuditLog({
         level: "info",
@@ -77,8 +116,20 @@ export async function POST(request: NextRequest) {
       status: "failure",
       details: { reason: result.error },
     });
-    return jsonError(result.error, 401);
+
+    const responsePayload: { error: string; captchaRequired?: boolean; challenge?: unknown } = {
+      error: result.error,
+    };
+    if (postRisk.captchaRequired) {
+      responsePayload.captchaRequired = true;
+      responsePayload.challenge = generateRiskCaptcha();
+    }
+
+    return NextResponse.json(responsePayload, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
+
+  // Clear risk history on successful login
+  clearAuthRisk(ip, login);
 
   void recordAuditLog({
     level: "info",
@@ -89,12 +140,12 @@ export async function POST(request: NextRequest) {
     ip,
     endpoint: "/api/auth/login",
     status: "success",
-    details: { authProvider: result.user.authProvider, role: result.user.role },
+    details: { authProvider: result.user.authProvider, role: result.user.role, remember },
   });
 
   const response = NextResponse.json(
     { user: toPublic(result.user), sid: encodeSessionCookie(result.user.id, result.sessionToken) },
     { headers: { "Cache-Control": "no-store" } },
   );
-  return withSessionCookie(response, result.user.id, result.sessionToken);
+  return withSessionCookie(response, result.user.id, result.sessionToken, remember);
 }

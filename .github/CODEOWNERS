@@ -1,0 +1,30 @@
+# GitHub CODEOWNERS Policy
+#
+# Enforces mandatory peer code reviews for schema changes, database migrations,
+# cryptography, authentication, and security infrastructure.
+# Changes to these paths REQUIRE approval by someone other than the author
+# before merging to protected branches (main / production).
+
+# -------------------------------------------------------------
+# Database Schemas & Migrations (MANDATORY PEER REVIEW)
+# -------------------------------------------------------------
+/src/lib/db/                   @security-leads @database-reviewers
+/src/lib/db/schema.ts          @security-leads @database-reviewers
+/src/lib/db/sqlite.ts          @security-leads @database-reviewers
+/src/lib/db/migration-security.ts @security-leads @database-reviewers
+/src/lib/db/anonymizer.ts      @security-leads @database-reviewers
+/scripts/backup.ts             @security-leads @database-reviewers
+/scripts/anonymize-db.ts       @security-leads @database-reviewers
+/migrations/                   @security-leads @database-reviewers
+
+# -------------------------------------------------------------
+# Cryptography, Auth & Security Foundations
+# -------------------------------------------------------------
+/src/lib/crypto-server.ts      @security-leads
+/src/lib/security.ts           @security-leads
+/src/lib/session.ts            @security-leads
+/src/lib/mfa.ts                @security-leads
+/src/lib/audit-logger.ts       @security-leads
+/src/middleware.ts             @security-leads
+/src/app/api/ops/              @security-leads
+/src/app/api/auth/             @security-leads

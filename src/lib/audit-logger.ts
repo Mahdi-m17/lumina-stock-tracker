@@ -11,7 +11,13 @@
 import { NextRequest } from "next/server";
 import { getDb } from "./db";
 import { clientIp } from "./api";
-import { sanitizeLogData } from "./security";
+import {
+  sanitizeLogData,
+  validateDynamicIdentifier,
+  parseSortDirection,
+  ALLOWED_AUDIT_SORT_COLUMNS,
+  ALLOWED_ALERT_SORT_COLUMNS,
+} from "./security";
 
 export type LogLevel = "info" | "warn" | "error" | "critical";
 export type LogCategory = "auth" | "access" | "validation" | "input_validation" | "admin" | "system" | string;
@@ -393,10 +399,16 @@ export function getAuditLogs(options?: {
   level?: string;
   status?: string;
   search?: string;
+  sortBy?: string;
+  sortOrder?: string;
 }): { logs: AuditLogEntry[]; total: number; retentionDays: number } {
   const db = getDb();
   const limit = Math.min(100, Math.max(1, options?.limit ?? 50));
   const offset = Math.max(0, options?.offset ?? 0);
+
+  // Validate dynamic identifiers against strict fixed allowlists (prevents dynamic SQL injection)
+  const sortBy = validateDynamicIdentifier(options?.sortBy, ALLOWED_AUDIT_SORT_COLUMNS, "timestamp") || "timestamp";
+  const sortDirection = parseSortDirection(options?.sortOrder, "DESC");
 
   const whereClauses: string[] = [];
   const params: (string | number)[] = [];
@@ -427,7 +439,7 @@ export function getAuditLogs(options?: {
   const rows = db.prepare(`
     SELECT * FROM security_audit_logs
     ${whereSql}
-    ORDER BY timestamp DESC
+    ORDER BY ${sortBy} ${sortDirection}
     LIMIT ? OFFSET ?
   `).all(...params, limit, offset) as unknown as Array<{
     id: string;
@@ -480,9 +492,15 @@ export function getAuditLogs(options?: {
 export function getSecurityAlerts(options?: {
   unacknowledgedOnly?: boolean;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: string;
 }): { alerts: SecurityAlert[]; unacknowledgedCount: number } {
   const db = getDb();
   const limit = Math.min(100, Math.max(1, options?.limit ?? 50));
+
+  // Validate dynamic identifiers against strict fixed allowlists
+  const sortBy = validateDynamicIdentifier(options?.sortBy, ALLOWED_ALERT_SORT_COLUMNS, "timestamp") || "timestamp";
+  const sortDirection = parseSortDirection(options?.sortOrder, "DESC");
 
   const countRow = db.prepare("SELECT COUNT(*) as count FROM security_alerts WHERE acknowledged = 0").get() as { count: number };
   const unacknowledgedCount = countRow?.count ?? 0;
@@ -491,7 +509,7 @@ export function getSecurityAlerts(options?: {
   const rows = db.prepare(`
     SELECT * FROM security_alerts
     ${whereSql}
-    ORDER BY timestamp DESC
+    ORDER BY ${sortBy} ${sortDirection}
     LIMIT ?
   `).all(limit) as unknown as Array<{
     id: string;
