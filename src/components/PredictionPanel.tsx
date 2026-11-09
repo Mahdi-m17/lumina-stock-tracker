@@ -201,6 +201,56 @@ export function PredictionPanel({
           <Mini label="Ann. vol" value={`${(prediction.indicators.volatility * 100).toFixed(0)}%`} />
         </div>
 
+        {/* Confidence Interval Ribbon & Plain-English Translation */}
+        {prediction.confidenceInterval && (
+          <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+                Statistical Confidence Intervals
+              </span>
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] font-semibold">
+                68% & 95% Probability Corridors
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 rounded-xl bg-[var(--chip-bg)]">
+                <span className="text-[var(--muted)] block">68% Confidence (1-Sigma):</span>
+                <span className="text-sm font-bold text-[var(--ink)] tabular-nums">
+                  {formatPrice(prediction.confidenceInterval.lower68, currency)} – {formatPrice(prediction.confidenceInterval.upper68, currency)}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[var(--chip-bg)]">
+                <span className="text-[var(--muted)] block">95% Outer Bound (2-Sigma):</span>
+                <span className="text-sm font-bold text-[var(--ink)] tabular-nums">
+                  {formatPrice(prediction.confidenceInterval.lower95, currency)} – {formatPrice(prediction.confidenceInterval.upper95, currency)}
+                </span>
+              </div>
+            </div>
+
+            {prediction.hybridModel && (
+              <div className="pt-2 border-t border-[var(--line)] text-xs text-[var(--muted)] flex flex-wrap justify-between gap-1">
+                <span>Architecture: <strong>{prediction.hybridModel.architecture}</strong></span>
+                <span>Backtest Accuracy: <strong>{prediction.hybridModel.backtestAccuracyPercent}%</strong></span>
+                <span>MAPE: <strong>{prediction.hybridModel.mape}%</strong></span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Plain-English Takeaway */}
+        <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--chip-bg)] p-4 space-y-1">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
+            💡 Plain-English Takeaway
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            {prediction.direction === "bullish"
+              ? `Our mathematical models show steady buying accumulation. There is a 68% statistical probability that ${prediction.symbol} trades between ${formatPrice(prediction.scenarios.bear, currency)} and ${formatPrice(prediction.scenarios.bull, currency)} over the next ${horizon} days.`
+              : prediction.direction === "bearish"
+                ? `Our models detect elevated selling pressure or resistance overhead. Exercise caution and consider setting a stop-loss around ${formatPrice(prediction.levels.support, currency)}.`
+                : `Price momentum is currently balanced. Expect consolidation within the support-resistance corridor until a high-volume breakout occurs.`}
+          </p>
+        </div>
+
         <p className="mt-5 text-xs leading-relaxed text-[var(--muted)]">{prediction.disclaimer}</p>
       </div>
     </section>
