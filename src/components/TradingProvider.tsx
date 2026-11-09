@@ -14,6 +14,7 @@ import { SITE_NAME } from "@/lib/brand";
 import type { PaperAccount, PaperOrder, PaperPosition } from "@/lib/types";
 
 const STARTING_CASH = 100_000;
+const GUEST_STORAGE_KEY = "lumina_guest_paper_account";
 
 function defaultAccount(): PaperAccount {
   return {
@@ -29,8 +30,43 @@ function defaultAccount(): PaperAccount {
   };
 }
 
+function defaultGuestAccount(): PaperAccount {
+  return {
+    cash: STARTING_CASH,
+    currency: "USD",
+    positions: [],
+    orders: [],
+    broker: {
+      provider: "lumina-paper",
+      connected: true,
+      accountLabel: "Guest Paper Desk",
+      connectedAt: new Date().toISOString(),
+    },
+  };
+}
+
+function readGuestAccount(): PaperAccount {
+  try {
+    const raw = localStorage.getItem(GUEST_STORAGE_KEY);
+    if (!raw) return defaultGuestAccount();
+    const parsed = JSON.parse(raw) as PaperAccount;
+    return {
+      ...defaultGuestAccount(),
+      ...parsed,
+      broker: {
+        ...defaultGuestAccount().broker,
+        ...parsed.broker,
+        connected: true,
+      },
+    };
+  } catch {
+    return defaultGuestAccount();
+  }
+}
+
 type TradingValue = {
   account: PaperAccount;
+  isGuest: boolean;
   connectPaperBroker: () => void;
   disconnectBroker: () => void;
   buy: (symbol: string, shares: number, price: number) => string | null;
@@ -72,10 +108,46 @@ export function TradingProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) {
-      setAccount(defaultAccount());
+      setAccount(readGuestAccount());
       return;
     }
+    const guestData = readGuestAccount();
     const local = readAccount(user.id);
+
+    // Defer account creation: migrate guest portfolio and orders into newly signed-in user account
+    if (
+      local.positions.length === 0 &&
+      local.orders.length === 0 &&
+      (guestData.positions.length > 0 || guestData.orders.length > 0)
+    ) {
+      const merged: PaperAccount = {
+        ...local,
+        cash: guestData.cash,
+        positions: guestData.positions,
+        orders: guestData.orders,
+        broker: {
+          ...local.broker,
+          connected: true,
+          accountLabel: `${SITE_NAME} Paper Desk`,
+          connectedAt: new Date().toISOString(),
+        },
+      };
+      setAccount(merged);
+      try {
+        localStorage.setItem(storageKey(user.id), JSON.stringify(merged));
+        localStorage.removeItem(GUEST_STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
+      fetch("/api/paper", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account: merged }),
+        keepalive: true,
+      }).catch(() => {});
+      return;
+    }
+
     setAccount(local);
 
     // Fetch and hydrate cloud-persisted paper trading state
@@ -123,40 +195,44 @@ export function TradingProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({ account: next }),
           keepalive: true,
         }).catch(() => {});
+      } else {
+        try {
+          localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
       }
     },
     [user],
   );
 
   const connectPaperBroker = useCallback(() => {
-    if (!user) return;
     persist({
       ...account,
       broker: {
         provider: "lumina-paper",
         connected: true,
-        accountLabel: `${SITE_NAME} Paper Desk`,
+        accountLabel: user ? `${SITE_NAME} Paper Desk` : "Guest Paper Desk",
         connectedAt: new Date().toISOString(),
       },
     });
   }, [account, persist, user]);
 
   const disconnectBroker = useCallback(() => {
-    if (!user) return;
     persist({
       ...account,
       broker: { ...account.broker, connected: false, connectedAt: undefined },
     });
-  }, [account, persist, user]);
+  }, [account, persist]);
 
   const resetAccount = useCallback(() => {
-    if (!user) return;
+    const fresh = user ? defaultAccount() : defaultGuestAccount();
     persist({
-      ...defaultAccount(),
+      ...fresh,
       broker: {
         provider: "lumina-paper",
         connected: true,
-        accountLabel: `${SITE_NAME} Paper Desk`,
+        accountLabel: user ? `${SITE_NAME} Paper Desk` : "Guest Paper Desk",
         connectedAt: new Date().toISOString(),
       },
     });
@@ -164,8 +240,8 @@ export function TradingProvider({ children }: { children: ReactNode }) {
 
   const buy = useCallback(
     (symbol: string, shares: number, price: number) => {
-      if (!user) return "Sign in to paper trade.";
-      if (!account.broker.connected) return `Connect ${SITE_NAME} Paper first.`;
+      // Guest checkout is the primary option: no forced account creation
+      if (!account.broker.connected && user) return `Connect ${SITE_NAME} Paper first.`;
       if (!Number.isFinite(shares) || shares <= 0) return "Enter a valid share quantity.";
       if (!Number.isFinite(price) || price <= 0) return "Invalid price.";
       const total = shares * price;
@@ -211,8 +287,8 @@ export function TradingProvider({ children }: { children: ReactNode }) {
 
   const sell = useCallback(
     (symbol: string, shares: number, price: number) => {
-      if (!user) return "Sign in to paper trade.";
-      if (!account.broker.connected) return `Connect ${SITE_NAME} Paper first.`;
+      // Guest checkout is the primary option: no forced account creation
+      if (!account.broker.connected && user) return `Connect ${SITE_NAME} Paper first.`;
       if (!Number.isFinite(shares) || shares <= 0) return "Enter a valid share quantity.";
       const sym = symbol.toUpperCase();
       const existing = account.positions.find((p) => p.symbol === sym);
@@ -269,6 +345,7 @@ export function TradingProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       account,
+      isGuest: !user,
       connectPaperBroker,
       disconnectBroker,
       buy,
@@ -277,7 +354,7 @@ export function TradingProvider({ children }: { children: ReactNode }) {
       positionFor,
       equity,
     }),
-    [account, connectPaperBroker, disconnectBroker, buy, sell, resetAccount, positionFor, equity],
+    [account, user, connectPaperBroker, disconnectBroker, buy, sell, resetAccount, positionFor, equity],
   );
 
   return <TradingContext.Provider value={value}>{children}</TradingContext.Provider>;
