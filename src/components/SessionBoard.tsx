@@ -41,7 +41,8 @@ function BoardCol({ heading, rows, up }: { heading: string; rows: Quote[]; up: b
           <li key={`${heading}-${q.symbol}`}>
             <Link
               href={`/stock/${encodeURIComponent(q.symbol)}`}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-2 transition hover:border-[var(--brand)]"
+              aria-label={`View ${q.symbol} (${q.name}), ${up ? "up" : "down"} ${formatPercent(q.changePercent)}`}
             >
               <span className="min-w-0">
                 <span className="block font-bold">{q.symbol}</span>
@@ -49,8 +50,10 @@ function BoardCol({ heading, rows, up }: { heading: string; rows: Quote[]; up: b
               </span>
               <span className="text-right">
                 <span className="tabular block text-sm">{formatPrice(q.price, q.currency)}</span>
-                <span className={`tabular block text-xs font-bold ${up ? "up" : "down"}`}>
-                  {formatPercent(q.changePercent)}
+                <span className={`tabular flex items-center justify-end gap-0.5 text-xs font-bold ${up ? "up" : "down"}`}>
+                  <span aria-hidden="true">{up ? "▲" : "▼"}</span>
+                  <span className="sr-only">{up ? "Gain " : "Loss "}</span>
+                  <span>{formatPercent(q.changePercent)}</span>
                 </span>
               </span>
             </Link>

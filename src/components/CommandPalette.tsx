@@ -166,8 +166,6 @@ export function CommandPalette() {
     symbolResults,
     recentSymbols,
     user,
-    isOwner,
-    isStaff,
     quickLinks,
     isFavorite,
     isTracked,
@@ -204,7 +202,10 @@ export function CommandPalette() {
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setCommandOpen(false);
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((i) => Math.min(i + 1, Math.max(items.length - 1, 0)));
     } else if (e.key === "ArrowUp") {
@@ -230,19 +231,24 @@ export function CommandPalette() {
         aria-label="Command palette"
       >
         <div className="flex items-center gap-3 border-b border-[var(--line)] px-4 py-3">
+          <label htmlFor="command-palette-input" className="sr-only">
+            Search symbols and commands
+          </label>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
             <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
             <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
           <input
+            id="command-palette-input"
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Jump, track, or notify a symbol…"
+            aria-label="Jump, track, or notify a symbol"
             className="w-full border-0 bg-transparent text-base outline-none placeholder:text-[var(--muted-soft)]"
           />
-          <span className="kbd">Esc</span>
+          <span className="kbd" aria-label="Press Escape to close">Esc</span>
         </div>
         <ul className="max-h-[420px] overflow-y-auto p-2">
           {items.length === 0 && (

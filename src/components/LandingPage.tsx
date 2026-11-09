@@ -18,6 +18,7 @@ const FEATURES = [
 
 export function LandingPage() {
   const [tape, setTape] = useState<Quote[]>([]);
+  const [tickerPaused, setTickerPaused] = useState(false);
 
   useEffect(() => {
     fetch("/api/watchlist")
@@ -28,7 +29,7 @@ export function LandingPage() {
 
   return (
     <AppShell>
-      <main className="page-shell py-5 sm:py-8">
+      <div className="page-shell py-5 sm:py-8">
         <section className="hero-shell">
           <div className="relative z-10 grid min-w-0 gap-6 px-5 py-7 sm:gap-8 sm:px-8 sm:py-9 lg:grid-cols-[minmax(0,1.15fr)_minmax(240px,0.85fr)] lg:items-center lg:px-10 lg:py-11">
             <div>
@@ -75,17 +76,39 @@ export function LandingPage() {
 
         {tape.length > 0 && (
           <div className="ticker-bar mt-5 w-full min-w-0 overflow-hidden rounded-2xl">
-            <div className="ticker-track flex w-max gap-10 whitespace-nowrap py-2.5 text-[13px]">
+            <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface-strong)]/70 px-4 py-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                Live Market Tape
+              </span>
+              <button
+                type="button"
+                className="ticker-toggle-btn"
+                onClick={() => setTickerPaused(!tickerPaused)}
+                aria-label={tickerPaused ? "Resume ticker animation" : "Pause ticker animation"}
+                aria-pressed={tickerPaused}
+              >
+                <span aria-hidden="true">{tickerPaused ? "▶" : "⏸"}</span>
+                <span>{tickerPaused ? "Resume" : "Pause"}</span>
+              </button>
+            </div>
+            <div
+              className={`ticker-track flex w-max gap-10 whitespace-nowrap py-2.5 text-[13px] ${
+                tickerPaused ? "is-paused" : ""
+              }`}
+            >
               {[...tape, ...tape].map((q, i) => (
                 <Link
                   key={`${q.symbol}-${i}`}
                   href={`/stock/${encodeURIComponent(q.symbol)}`}
                   className="inline-flex items-center gap-2.5 px-2 text-[var(--ink)]"
+                  aria-label={`View ${q.symbol}, price ${formatPrice(q.price, q.currency)}, ${q.changePercent >= 0 ? "up" : "down"} ${formatPercent(q.changePercent)}`}
                 >
                   <span className="font-bold">{q.symbol}</span>
                   <span className="tabular text-[var(--ink-soft)]">{formatPrice(q.price, q.currency)}</span>
-                  <span className={`tabular font-bold ${q.changePercent >= 0 ? "up" : "down"}`}>
-                    {formatPercent(q.changePercent)}
+                  <span className={`tabular font-bold inline-flex items-center gap-0.5 ${q.changePercent >= 0 ? "up" : "down"}`}>
+                    <span aria-hidden="true">{q.changePercent >= 0 ? "▲" : "▼"}</span>
+                    <span className="sr-only">{q.changePercent >= 0 ? "Up: " : "Down: "}</span>
+                    <span>{formatPercent(q.changePercent)}</span>
                   </span>
                 </Link>
               ))}
@@ -120,7 +143,7 @@ export function LandingPage() {
             </Link>
           </section>
         </div>
-      </main>
+      </div>
     </AppShell>
   );
 }

@@ -46,7 +46,14 @@ type AuthContextValue = {
   hostSid: string;
   hostReady: boolean;
   signUp: (name: string, email: string, password: string, username?: string) => Promise<string | null>;
-  signIn: (email: string, password: string, remember?: boolean, mfaCode?: string) => Promise<string | null>;
+  signIn: (
+    email: string,
+    password: string,
+    remember?: boolean,
+    mfaCode?: string,
+    captcha?: { token: string; answer: string },
+  ) => Promise<string | null>;
+  signInWithPasskey: (credentialId?: string) => Promise<string | null>;
   signInWithGoogle: (credential: string, mfaCode?: string) => Promise<string | null>;
   signOut: () => void;
   listCensus: () => AccountCensus[];
@@ -97,7 +104,7 @@ const MIN_PASSWORD_LENGTH = 8;
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const IDLE_MS = 3 * 24 * 60 * 60 * 1000;
 const PBKDF2_ITERATIONS = 150_000;
-const GENERIC_AUTH_ERROR = "Email or password is incorrect.";
+const GENERIC_AUTH_ERROR = "Incorrect email or password. Please check your credentials or reset your password.";
 const GOOGLE_PASSWORD_SENTINEL = "google:v1";
 const GOOGLE_ONLY_HINT = "This account uses Google. Continue with Google instead.";
 
@@ -706,19 +713,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signIn = useCallback(
-    async (email: string, password: string, remember = true, mfaCode?: string) => {
+    async (
+      email: string,
+      password: string,
+      remember = true,
+      mfaCode?: string,
+      captcha?: { token: string; answer: string },
+    ) => {
       const login = email.trim().toLowerCase();
       if (!login) return "Please enter your email or username.";
       const lockedOut = lockMessage(login);
       if (lockedOut) return lockedOut;
 
-      const remote = await apiJson<{ user?: ServerPublicUser; sid?: string; error?: string; mfaRequired?: boolean }>("/api/auth/login", {
+      const remote = await apiJson<{
+        user?: ServerPublicUser;
+        sid?: string;
+        error?: string;
+        mfaRequired?: boolean;
+        captchaRequired?: boolean;
+        challenge?: { token: string; prompt: string; type: string };
+      }>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ login, password, mfaCode }),
+        body: JSON.stringify({
+          login,
+          password,
+          remember,
+          mfaCode,
+          captchaToken: captcha?.token,
+          captchaAnswer: captcha?.answer,
+        }),
       });
 
       if (!remote.ok && remote.data?.mfaRequired) {
         return "MFA_REQUIRED";
+      }
+
+      if (!remote.ok && remote.data?.captchaRequired) {
+        return `CAPTCHA_REQUIRED:${JSON.stringify(remote.data.challenge ?? {})}`;
       }
 
       const users = readUsers();
@@ -802,6 +833,100 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pushDesk(current.id);
       }
       return null;
+    },
+    [adoptServerUser, loadUserData, persistUsers, pushDesk],
+  );
+
+  const signInWithPasskey = useCallback(
+    async (credentialId?: string) => {
+      try {
+        const optsRes = await fetch("/api/auth/passkey", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "login-options" }),
+        });
+        const opts = (await optsRes.json()) as { challenge?: string; error?: string };
+        if (!optsRes.ok || !opts.challenge) {
+          return opts.error || "Failed to initiate passkey sign in.";
+        }
+
+        let selectedCredId = credentialId;
+        if (!selectedCredId && typeof window !== "undefined" && window.PublicKeyCredential) {
+          try {
+            const credential = (await navigator.credentials.get({
+              publicKey: {
+                challenge: Uint8Array.from(
+                  window.atob(opts.challenge.replace(/-/g, "+").replace(/_/g, "/")),
+                  (c) => c.charCodeAt(0),
+                ),
+                userVerification: "preferred",
+              },
+            })) as PublicKeyCredential | null;
+            if (credential) {
+              selectedCredId = credential.id;
+            }
+          } catch {
+            return "Passkey authentication was cancelled or not recognized.";
+          }
+        }
+
+        if (!selectedCredId) {
+          return "No passkey credential found or selected.";
+        }
+
+        const verifyRes = await fetch("/api/auth/passkey", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "login-verify",
+            challenge: opts.challenge,
+            credentialId: selectedCredId,
+          }),
+        });
+        const data = (await verifyRes.json()) as {
+          user?: ServerPublicUser;
+          sid?: string;
+          error?: string;
+        };
+        if (!verifyRes.ok || !data.user) {
+          return data.error || "Passkey verification failed.";
+        }
+
+        const users = readUsers();
+        let current = users.find((u) => u.email === data.user!.email);
+        if (!current) {
+          current = {
+            id: data.user.id,
+            name: data.user.name,
+            username: data.user.username,
+            email: data.user.email,
+            createdAt: data.user.createdAt,
+            passwordHash: "passkey:v1",
+            role: data.user.role,
+            authProvider: data.user.authProvider,
+          };
+          users.push(current);
+          persistUsers(assignRoles(users));
+        } else {
+          current = adoptServerUser(current, data.user);
+        }
+        writeSession(current.id, true);
+        if (typeof data.sid === "string") rememberHostSid(data.sid, true);
+        const bound = currentHostSid();
+        if (bound) {
+          setHostSid(bound);
+          setHostReady(true);
+        }
+        localStorage.setItem(REMEMBER_KEY, current.email);
+        clearAuthFailures(current.email);
+        const safe = toPublicUser(current);
+        setUser(safe);
+        loadUserData(safe);
+        pushDesk(current.id);
+        return null;
+      } catch (err) {
+        return err instanceof Error ? err.message : "Passkey sign-in error.";
+      }
     },
     [adoptServerUser, loadUserData, persistUsers, pushDesk],
   );
@@ -1376,6 +1501,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hostReady,
       signUp,
       signIn,
+      signInWithPasskey,
       signInWithGoogle,
       signOut,
       listCensus,
@@ -1425,6 +1551,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hostReady,
       signUp,
       signIn,
+      signInWithPasskey,
       signInWithGoogle,
       signOut,
       listCensus,

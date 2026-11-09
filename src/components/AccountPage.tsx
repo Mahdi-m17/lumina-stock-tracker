@@ -138,14 +138,14 @@ export function AccountPage() {
   if (loading || !user) {
     return (
       <AppShell>
-        <main className="page-shell py-6 text-[var(--muted)]">Loading your account…</main>
+        <div className="page-shell py-6 text-[var(--muted)]">Loading your account…</div>
       </AppShell>
     );
   }
 
   return (
     <AppShell>
-      <main className="page-shell py-4 sm:py-6">
+      <div className="page-shell py-4 sm:py-6">
         <section className="panel p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
@@ -233,10 +233,13 @@ export function AccountPage() {
                   checked={prefs.volumeAlerts}
                   onChange={(v) => updatePrefs({ volumeAlerts: v })}
                 />
-                <label className="block text-sm font-semibold">
-                  Notify on daily moves larger than
+                <div>
+                  <label htmlFor="move-threshold-input" className="block text-sm font-semibold">
+                    Notify on daily moves larger than
+                  </label>
                   <div className="mt-1.5 flex items-center gap-2">
                     <input
+                      id="move-threshold-input"
                       className="field !w-24"
                       type="number"
                       min={1}
@@ -246,7 +249,7 @@ export function AccountPage() {
                     />
                     <span className="text-[var(--muted)]">%</span>
                   </div>
-                </label>
+                </div>
               </div>
             </section>
           </div>
@@ -265,9 +268,12 @@ export function AccountPage() {
                   {mailReady ? `Server mail is connected · ${to || user.email}` : "Server mail is not connected on this install yet."}
                 </p>
                 <div className="mt-4 space-y-2.5">
-                  <label className="block text-sm font-semibold">
-                    Send letters to
+                  <div>
+                    <label htmlFor="alert-email-input" className="block text-sm font-semibold">
+                      Send letters to <span className="font-normal text-xs text-[var(--muted)]">(optional)</span>
+                    </label>
                     <input
+                      id="alert-email-input"
                       className="field mt-1.5"
                       type="email"
                       placeholder={user.email}
@@ -277,7 +283,7 @@ export function AccountPage() {
                     <span className="mt-1 block text-xs font-medium text-[var(--muted)]">
                       {mailReady ? `Lumina sends to ${to || user.email}.` : emailDraftHint(to || user.email)}
                     </span>
-                  </label>
+                  </div>
                   <Toggle
                     label="Email drafts for alerts and digests"
                     checked={prefs.emailDigest}
@@ -462,8 +468,12 @@ export function AccountPage() {
                       <p className="email-preview mt-1 line-clamp-3">{n.body}</p>
                       <div className="mt-2 flex flex-wrap gap-3">
                         {n.href && (
-                          <Link href={n.href} className="text-xs font-bold text-[var(--brand-deep)]">
-                            Open
+                          <Link
+                            href={n.href}
+                            className="text-xs font-bold text-[var(--brand-deep)]"
+                            aria-label={`Open alert for ${n.title}`}
+                          >
+                            Open alert
                           </Link>
                         )}
                         {n.mailto && (
@@ -471,6 +481,7 @@ export function AccountPage() {
                             type="button"
                             className="text-xs font-bold text-[var(--brand-deep)]"
                             onClick={() => openMailto(n.mailto!)}
+                            aria-label={`Open email draft for ${n.title}`}
                           >
                             Open email draft
                           </button>
@@ -480,6 +491,7 @@ export function AccountPage() {
                             type="button"
                             className="text-xs font-bold text-[var(--muted)]"
                             onClick={() => markNoticeRead(n.id)}
+                            aria-label={`Mark as read: ${n.title}`}
                           >
                             Mark read
                           </button>
@@ -495,7 +507,7 @@ export function AccountPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </AppShell>
   );
 }
@@ -504,15 +516,18 @@ function Toggle({
   label,
   checked,
   onChange,
+  id,
 }: {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  id?: string;
 }) {
+  const toggleId = id || `toggle-${label.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
   return (
-    <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-3 text-sm font-semibold">
+    <label htmlFor={toggleId} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-3 text-sm font-semibold cursor-pointer">
       <span>{label}</span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input id={toggleId} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }

@@ -62,16 +62,22 @@ export function SearchBar({ onSelect, initial = "" }: Props) {
         </svg>
         <input
           id="symbol-search"
+          role="combobox"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && query.trim()) {
+            if (e.key === "Escape") {
+              setOpen(false);
+            } else if (e.key === "Enter" && query.trim()) {
               onSelect(query.trim().toUpperCase());
               setOpen(false);
             }
           }}
           placeholder="Try Apple, Tesla, Bitcoin…"
+          aria-autocomplete="list"
+          aria-expanded={open && results.length > 0}
+          aria-controls="symbol-search-results"
         />
         {loading && <span className="hidden shrink-0 text-xs text-[var(--muted)] sm:inline">Scanning</span>}
         <button
@@ -83,13 +89,14 @@ export function SearchBar({ onSelect, initial = "" }: Props) {
               setOpen(false);
             }
           }}
+          aria-label={`Search and open quote for ${query || "symbol"}`}
         >
           Open
         </button>
       </div>
 
       {open && results.length > 0 && (
-        <ul className="absolute z-30 mt-2 max-h-80 w-full overflow-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-2 shadow-[var(--shadow-lift)] backdrop-blur-xl">
+        <ul id="symbol-search-results" className="absolute z-30 mt-2 max-h-80 w-full overflow-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-2 shadow-[var(--shadow-lift)] backdrop-blur-xl">
           {!query.trim() && (
             <li className="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
               Popular to explore

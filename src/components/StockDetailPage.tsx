@@ -117,7 +117,7 @@ export function StockDetailPage({ symbol }: Props) {
 
   return (
     <AppShell>
-      <main className="page-shell py-4 sm:py-6">
+      <div className="page-shell py-4 sm:py-6">
         {(isFavorite(sym) || isTracked(sym)) && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
             <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-deep)]">
@@ -292,7 +292,7 @@ export function StockDetailPage({ symbol }: Props) {
             </div>
           </>
         )}
-      </main>
+      </div>
     </AppShell>
   );
 }

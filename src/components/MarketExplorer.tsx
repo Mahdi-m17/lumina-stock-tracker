@@ -107,10 +107,15 @@ export function MarketExplorer({ active, onSelect }: Props) {
           </p>
         </div>
         <div className="flex w-full max-w-md flex-col gap-2 sm:items-end">
+          <label htmlFor="catalog-filter" className="sr-only">
+            Filter catalog symbols
+          </label>
           <input
+            id="catalog-filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter catalog…"
+            aria-label="Filter catalog symbols"
             className="field"
           />
           <div className="segmented">

@@ -63,7 +63,7 @@ export function HomeDesk() {
 
   return (
     <AppShell>
-      <main className="page-shell py-4 sm:py-6">
+      <div className="page-shell py-4 sm:py-6">
         <section className="home-hero">
           <div className="relative z-10 grid min-w-0 gap-5 px-5 py-6 sm:px-7 sm:py-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
@@ -124,7 +124,8 @@ export function HomeDesk() {
                   <Link
                     key={s}
                     href={`/stock/${encodeURIComponent(s)}`}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-2.5 transition hover:border-[var(--brand)]"
+                    aria-label={`View ${s}${q ? `, price ${formatPrice(q.price, q.currency)}, ${q.changePercent < 0 ? "down" : "up"} ${formatPercent(q.changePercent)}` : ""}`}
                   >
                     <span className="min-w-0">
                       <span className="block font-bold">{s}</span>
@@ -138,8 +139,10 @@ export function HomeDesk() {
                       )}
                     </span>
                     {q && (
-                      <span className={`tabular text-sm font-bold ${q.changePercent < 0 ? "down" : "up"}`}>
-                        {formatPercent(q.changePercent)}
+                      <span className={`tabular flex items-center gap-0.5 text-sm font-bold ${q.changePercent < 0 ? "down" : "up"}`}>
+                        <span aria-hidden="true">{q.changePercent < 0 ? "▼" : "▲"}</span>
+                        <span className="sr-only">{q.changePercent < 0 ? "Loss: " : "Gain: "}</span>
+                        <span>{formatPercent(q.changePercent)}</span>
                       </span>
                     )}
                   </Link>
@@ -189,7 +192,7 @@ export function HomeDesk() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </AppShell>
   );
 }

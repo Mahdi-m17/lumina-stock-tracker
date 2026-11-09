@@ -66,28 +66,37 @@ export function MoveLab({ symbol = "", price, currency = "USD" }: Props) {
       <p className="eyebrow">Move lab</p>
       <h2 className="brand-display mt-1 text-xl font-semibold">What a swing is worth</h2>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
-          Symbol
+        <div>
+          <label htmlFor="movelab-ticker" className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+            Symbol
+          </label>
           <input
+            id="movelab-ticker"
             className="field mt-1 !py-2"
             value={ticker}
             onChange={(e) => setTicker(e.target.value.toUpperCase())}
             placeholder="AMD"
           />
-        </label>
-        <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
-          Shares
+        </div>
+        <div>
+          <label htmlFor="movelab-shares" className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+            Shares
+          </label>
           <input
+            id="movelab-shares"
             className="field mt-1 !py-2"
             type="number"
             min={0}
             value={shares}
             onChange={(e) => setShares(e.target.value)}
           />
-        </label>
-        <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
-          Entry
+        </div>
+        <div>
+          <label htmlFor="movelab-entry" className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+            Entry
+          </label>
           <input
+            id="movelab-entry"
             className="field mt-1 !py-2"
             type="number"
             min={0}
@@ -95,7 +104,7 @@ export function MoveLab({ symbol = "", price, currency = "USD" }: Props) {
             value={entry}
             onChange={(e) => setEntry(e.target.value)}
           />
-        </label>
+        </div>
       </div>
       <p className="mt-3 text-sm">
         Cost{" "}

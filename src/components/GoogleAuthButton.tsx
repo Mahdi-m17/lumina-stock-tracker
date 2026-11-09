@@ -243,12 +243,17 @@ export function GoogleAuthButton({ mode, beforeContinue, onError, onSuccess, onM
                   Developer / Local Test Simulation:
                 </p>
                 <div className="flex gap-2">
+                  <label htmlFor="google-demo-email" className="sr-only">
+                    Developer test Google email
+                  </label>
                   <input
+                    id="google-demo-email"
                     type="email"
                     className="field text-xs py-1.5 flex-1"
                     value={demoEmail}
                     onChange={(e) => setDemoEmail(e.target.value)}
                     placeholder="name@gmail.com"
+                    aria-label="Developer test Google email"
                   />
                   <button
                     type="button"

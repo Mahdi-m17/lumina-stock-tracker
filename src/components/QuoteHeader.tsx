@@ -32,8 +32,16 @@ export function QuoteHeader({ quote }: Props) {
         <p className="brand-display text-4xl font-bold tracking-tight sm:text-5xl sm:text-6xl">
           {formatPrice(quote.price, quote.currency)}
         </p>
-        <p className={`pb-2 text-xl font-semibold ${status.tone === "down" ? "down" : status.tone === "up" ? "up" : ""}`}>
-          {formatPercent(quote.changePercent)} · {formatPrice(Math.abs(quote.change), quote.currency)}
+        <p className={`pb-2 text-xl font-semibold inline-flex items-center gap-1.5 ${status.tone === "down" ? "down" : status.tone === "up" ? "up" : ""}`}>
+          <span aria-hidden="true">
+            {status.tone === "up" ? "▲" : status.tone === "down" ? "▼" : "―"}
+          </span>
+          <span className="sr-only">
+            {status.tone === "up" ? "Gain of " : status.tone === "down" ? "Loss of " : "Change: "}
+          </span>
+          <span>{formatPercent(quote.changePercent)}</span>
+          <span>·</span>
+          <span>{formatPrice(Math.abs(quote.change), quote.currency)}</span>
         </p>
       </div>
 
@@ -78,7 +86,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3 py-3">
       <p className="text-xs text-[var(--muted)]">{label}</p>
-      <p className="mt-1 font-semibold">{value}</p>
+      <p className="tabular mt-1 text-base font-semibold">{value}</p>
     </div>
   );
 }

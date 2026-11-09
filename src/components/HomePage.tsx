@@ -12,11 +12,11 @@ export function HomePage() {
   if (loading) {
     return (
       <AppShell>
-        <main className="page-shell py-6">
+        <div className="page-shell py-6">
           <div className="panel p-5">
             <p className="text-sm font-semibold text-[var(--muted)]">Opening Lumina…</p>
           </div>
-        </main>
+        </div>
       </AppShell>
     );
   }

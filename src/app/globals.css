@@ -1,5 +1,50 @@
 @import "tailwindcss";
 
+/* Accessibility — Distinct focus styles for keyboard navigation (WCAG 2.4.7 / 2.4.11) */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brand) !important;
+  outline-offset: 2px !important;
+}
+
+.skip-to-content {
+  position: absolute;
+  top: -9999px;
+  left: 1rem;
+  z-index: 1000;
+  padding: 0.65rem 1.25rem;
+  background: var(--brand-deep);
+  color: var(--on-brand);
+  font-weight: 700;
+  font-size: 0.875rem;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  text-decoration: none;
+  transition: top 0.15s ease-in-out;
+}
+
+.skip-to-content:focus,
+.skip-to-content:focus-visible {
+  top: 1rem;
+  outline: 3px solid var(--gold) !important;
+  outline-offset: 2px;
+}
+
+
 :root {
   /* Lumina — sage stone, peacock teal, saffron, dusty rose */
   --header-h: 4rem;
@@ -9,7 +54,7 @@
   --brand-deep: #0c4c47;
   --brand-soft: rgba(26, 110, 104, 0.12);
   --on-brand: #f4fbf9;
-  --gold: #b8832a;
+  --gold: #8c5d14;
   --gold-soft: rgba(184, 131, 42, 0.16);
   --dusk: #8a5c72;
   --dusk-soft: rgba(138, 92, 114, 0.1);
@@ -24,13 +69,13 @@
   --hero-panel: #e3ece9;
   --line: rgba(22, 40, 36, 0.1);
   --line-strong: rgba(22, 40, 36, 0.18);
-  --emerald: #1b8a5e;
+  --emerald: #157650;
   --emerald-deep: #14704c;
   --coral: #c24e46;
   --coral-soft: rgba(194, 78, 70, 0.13);
-  --amber: #b8832a;
+  --amber: #8c5d14;
   --muted: #4a5855;
-  --muted-soft: #6a7774;
+  --muted-soft: #54625f;
   --hero-ink: #161c1b;
   --bg-base: #dce7e4;
   --bg-a: rgba(26, 110, 104, 0.11);
@@ -55,7 +100,7 @@
   --progress-track: #d3dfdb;
   --kbd-bg: #d3dfdb;
   --chart-grid: rgba(22, 40, 36, 0.08);
-  --chart-tick: #5c6966;
+  --chart-tick: #4a5855;
   --chart-tooltip-bg: #f8fcfb;
   --chart-tooltip-border: rgba(22, 40, 36, 0.12);
   --press: 0.97;
@@ -365,6 +410,7 @@ a,
 
 .field {
   width: 100%;
+  min-height: 44px; /* Minimum 44px tap target */
   border: 1px solid var(--line);
   background: var(--field-bg);
   border-radius: var(--radius-sm);
@@ -374,9 +420,35 @@ a,
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+/* Mobile & Touch Minimum Tap Targets (44x44px) */
+.tap-target-44,
+.min-tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
 .field:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--coral) !important;
+  box-shadow: 0 0 0 1px var(--coral);
+}
+
+.field[aria-invalid="true"]:focus {
+  border-color: var(--coral) !important;
+  box-shadow: 0 0 0 3px var(--coral-soft) !important;
+}
+
+.field-error {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--coral);
+  line-height: 1.4;
 }
 
 textarea.field {
@@ -546,6 +618,43 @@ html[data-desk="member"] .nav-bar {
   animation: ticker 55s linear infinite;
 }
 
+.ticker-track.is-paused {
+  animation-play-state: paused !important;
+}
+
+.ticker-bar:hover .ticker-track,
+.ticker-bar:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--surface-strong);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ticker-toggle-btn:hover {
+  background: var(--foam);
+  border-color: var(--brand);
+}
+
+.ticker-toggle-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+
 .logo-mark {
   display: grid;
   place-items: center;
@@ -636,7 +745,8 @@ html[data-desk="member"] .nav-bar {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem; /* Minimum 44px tap target */
+  min-width: 2.75rem;
   border: 0;
   border-radius: 14px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, white), var(--brand));
@@ -663,7 +773,8 @@ html[data-desk="member"] .nav-bar {
 .btn-hero-light {
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem; /* Minimum 44px tap target */
+  min-width: 2.75rem;
   border: 0;
   border-radius: 14px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, white), var(--brand));
@@ -688,7 +799,8 @@ html[data-desk="member"] .nav-bar {
 .btn-secondary {
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem; /* Minimum 44px tap target */
+  min-width: 2.75rem;
   border: 1px solid var(--line);
   background: var(--chip-bg);
   color: var(--ink-soft);
@@ -714,7 +826,8 @@ html[data-desk="member"] .nav-bar {
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem; /* Minimum 44px tap target */
+  min-width: 2.75rem;
   border: 1px solid var(--line);
   background: var(--chip-bg);
   color: var(--ink-soft);
@@ -895,8 +1008,8 @@ html[data-page="auth"] .site-footer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.4rem;
-  min-height: 2.15rem;
+  min-width: 2.75rem; /* Minimum 44px tap target */
+  min-height: 2.75rem;
   padding: 0 0.65rem;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -925,10 +1038,12 @@ html[data-page="auth"] .site-footer {
 
 .notify-bell {
   position: relative;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem; /* Minimum 44px tap target */
+  min-width: 2.75rem;
   border: 1px solid var(--line);
   background: var(--chip-bg);
   color: var(--ink-soft);
@@ -2243,12 +2358,21 @@ html[data-theme="dark"] select {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .ticker-track,
   .animate-rise,
   .animate-rise-delay-1,
   .animate-rise-delay-2,
   .live-dot {
-    animation: none;
+    animation: none !important;
   }
 
   .catalog-tile:hover,
@@ -2261,6 +2385,6 @@ html[data-theme="dark"] select {
   .btn-ghost:active,
   .chip:active,
   .segmented button:active {
-    transform: none;
+    transform: none !important;
   }
 }

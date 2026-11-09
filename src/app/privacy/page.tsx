@@ -116,10 +116,27 @@ export default function PrivacyPage() {
 
           {/* Section 5 */}
           <section className="panel space-y-4 p-6 sm:p-8">
-            <h2 className="brand-display text-xl font-bold">5. Cookies & Tracking Disclosure</h2>
+            <h2 className="brand-display text-xl font-bold">5. Cookies & Tracking Disclosure (GDPR & CCPA Compliant)</h2>
             <p>
-              Lumina does NOT use marketing or cross-site tracking cookies. We utilize only essential, first-party HTTP cookies (<code className="text-xs bg-[var(--surface-strong)] px-1.5 py-0.5 rounded">lumina_sid</code>) required for session authentication, which are flagged with <code className="text-xs bg-[var(--surface-strong)] px-1.5 py-0.5 rounded">HttpOnly</code>, <code className="text-xs bg-[var(--surface-strong)] px-1.5 py-0.5 rounded">SameSite=Lax</code>, and <code className="text-xs bg-[var(--surface-strong)] px-1.5 py-0.5 rounded">Secure</code>.
+              Lumina is committed to transparent, privacy-first cookie management in compliance with the ePrivacy Directive, GDPR (EU 2016/679), and CCPA/CPRA (§ 1798.135):
             </p>
+            <ul className="list-disc pl-5 space-y-2 text-sm">
+              <li>
+                <strong>Equal Visual Prominence:</strong> Our consent interface presents &ldquo;Reject All&rdquo; and &ldquo;Accept All&rdquo; with equal visual weight, styling, and accessibility.
+              </li>
+              <li>
+                <strong>No Pre-Ticked Boxes:</strong> In accordance with CJEU Planet49 rulings, optional cookie categories (Functional, Analytics, Marketing) are never pre-checked by default. Consent is active and affirmative.
+              </li>
+              <li>
+                <strong>No Cookie Walls:</strong> Lumina does not restrict access to market quotes, articles, or dashboard tools behind a forced cookie barrier. You are free to browse without providing optional consent.
+              </li>
+              <li>
+                <strong>Persistent Withdrawal:</strong> You may modify or withdraw your cookie consent at any time using the persistent &ldquo;Cookie Preferences&rdquo; link in the website footer.
+              </li>
+              <li>
+                <strong>CCPA &ldquo;Do Not Sell or Share My Personal Information&rdquo;:</strong> Lumina does not sell personal data for monetary value. We honor consumer opt-out requests directly through our footer link and automatically recognize browser-level <strong>Global Privacy Control (GPC)</strong> signals.
+              </li>
+            </ul>
           </section>
 
           {/* Section 6 */}

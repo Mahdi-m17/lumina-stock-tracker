@@ -42,8 +42,10 @@ export function MarketPulse({ quotes, compact }: Props) {
       <div className="pulse-grid mt-3">
         <div className="stat-tile">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">Avg move</p>
-          <p className={`brand-display tabular mt-1 text-xl font-semibold sm:text-2xl ${avg >= 0 ? "up" : "down"}`}>
-            {formatPercent(avg)}
+          <p className={`brand-display tabular mt-1 flex items-center gap-1 text-xl font-semibold sm:text-2xl ${avg >= 0 ? "up" : "down"}`}>
+            <span aria-hidden="true">{avg >= 0 ? "▲" : "▼"}</span>
+            <span className="sr-only">{avg >= 0 ? "Gain: " : "Loss: "}</span>
+            <span>{formatPercent(avg)}</span>
           </p>
         </div>
         <div className="stat-tile">
@@ -58,16 +60,40 @@ export function MarketPulse({ quotes, compact }: Props) {
         <div className="stat-tile">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">Leader</p>
           <p className="brand-display mt-1 text-xl font-semibold sm:text-2xl">{leader?.symbol ?? "—"}</p>
-          <p className="mt-1 text-xs font-bold up">{leader ? formatPercent(leader.changePercent) : "—"}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs font-bold up">
+            {leader ? (
+              <>
+                <span aria-hidden="true">▲</span>
+                <span className="sr-only">Gain: </span>
+                <span>{formatPercent(leader.changePercent)}</span>
+              </>
+            ) : (
+              "—"
+            )}
+          </p>
         </div>
         <div className="stat-tile">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">Softest</p>
           <p className="brand-display mt-1 text-xl font-semibold sm:text-2xl">{laggard?.symbol ?? "—"}</p>
-          <p className="mt-1 text-xs font-bold down">
-            {laggard ? `${formatPercent(laggard.changePercent)} · ${formatPrice(laggard.price, laggard.currency)}` : "—"}
+          <p className="mt-1 flex items-center gap-1 text-xs font-bold down">
+            {laggard ? (
+              <>
+                <span aria-hidden="true">▼</span>
+                <span className="sr-only">Loss: </span>
+                <span>{formatPercent(laggard.changePercent)} · {formatPrice(laggard.price, laggard.currency)}</span>
+              </>
+            ) : (
+              "—"
+            )}
           </p>
         </div>
       </div>
+      {!compact && leader && laggard && (
+        <p className="mt-3 border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
+          Spread today: {(leader.changePercent - laggard.changePercent).toFixed(2)} pts between top gainer (
+          {leader.symbol}) and biggest drop ({laggard.symbol}).
+        </p>
+      )}
     </div>
   );
 }

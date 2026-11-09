@@ -13,9 +13,10 @@ export function DataExport({ archive, username }: Props) {
 
   return (
     <div className="export-bar">
-      <label className="export-format">
+      <label htmlFor="export-format-select" className="export-format">
         <span className="sr-only">Download format</span>
         <select
+          id="export-format-select"
           className="field !min-h-10 !py-2 !pr-8"
           value={format}
           onChange={(e) => setFormat(e.target.value as ExportFormat)}

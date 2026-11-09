@@ -35,12 +35,21 @@ export function NotificationCenter() {
     return () => window.clearTimeout(id);
   }, [notifications, user]);
 
+  useEffect(() => {
+    if (!inboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInboxOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inboxOpen, setInboxOpen]);
+
   if (!user) return null;
 
   return (
     <>
       {toast && (
-        <div className="notify-toast" role="status">
+        <div className="notify-toast" role="status" aria-live="polite">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
             Notification
           </p>
@@ -48,8 +57,13 @@ export function NotificationCenter() {
           <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-xs text-[var(--ink-soft)]">{toast.body}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {toast.href && (
-              <Link href={toast.href} className="btn-ghost !px-2.5 !py-1 text-xs" onClick={() => setToast(null)}>
-                Open
+              <Link
+                href={toast.href}
+                className="btn-ghost !px-2.5 !py-1 text-xs"
+                onClick={() => setToast(null)}
+                aria-label={`Open alert for ${toast.title}`}
+              >
+                Open alert
               </Link>
             )}
             {toast.mailto && (
@@ -57,11 +71,17 @@ export function NotificationCenter() {
                 type="button"
                 className="btn-primary !px-2.5 !py-1 text-xs"
                 onClick={() => openMailto(toast.mailto!)}
+                aria-label={`Open email letter for ${toast.title}`}
               >
                 Open letter
               </button>
             )}
-            <button type="button" className="btn-ghost !px-2.5 !py-1 text-xs" onClick={() => setToast(null)}>
+            <button
+              type="button"
+              className="btn-ghost !px-2.5 !py-1 text-xs"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss toast notification"
+            >
               Dismiss
             </button>
           </div>
@@ -69,27 +89,49 @@ export function NotificationCenter() {
       )}
 
       {inboxOpen && (
-        <div className="overlay-scrim" onClick={() => setInboxOpen(false)}>
+        <div
+          className="overlay-scrim"
+          onClick={() => setInboxOpen(false)}
+          role="presentation"
+        >
           <aside
             className="notify-drawer"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
-            aria-label="Notifications"
+            aria-modal="true"
+            aria-labelledby="inbox-title"
           >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
               <div>
                 <p className="eyebrow">Inbox</p>
-                <h2 className="brand-display mt-1 text-xl font-semibold">Notifications</h2>
+                <h2 id="inbox-title" className="brand-display mt-1 text-xl font-semibold">
+                  Notifications
+                </h2>
               </div>
-              <button type="button" className="btn-ghost !px-2.5 !py-1 text-xs" onClick={() => setInboxOpen(false)}>
+              <button
+                type="button"
+                className="btn-ghost !px-2.5 !py-1 text-xs"
+                onClick={() => setInboxOpen(false)}
+                aria-label="Close notification drawer"
+              >
                 Close
               </button>
             </div>
             <div className="flex gap-2 border-b border-[var(--line)] px-5 py-3">
-              <button type="button" className="btn-ghost !px-2.5 !py-1 text-xs" onClick={markAllNoticesRead}>
+              <button
+                type="button"
+                className="btn-ghost !px-2.5 !py-1 text-xs"
+                onClick={markAllNoticesRead}
+                aria-label="Mark all notifications as read"
+              >
                 Mark all read
               </button>
-              <button type="button" className="btn-ghost !px-2.5 !py-1 text-xs" onClick={clearNotices}>
+              <button
+                type="button"
+                className="btn-ghost !px-2.5 !py-1 text-xs"
+                onClick={clearNotices}
+                aria-label="Clear all notifications"
+              >
                 Clear
               </button>
             </div>
@@ -117,6 +159,7 @@ export function NotificationCenter() {
                           markNoticeRead(n.id);
                           setInboxOpen(false);
                         }}
+                        aria-label={`View symbol for ${n.title}`}
                       >
                         View symbol
                       </Link>
@@ -126,6 +169,7 @@ export function NotificationCenter() {
                         type="button"
                         className="text-xs font-bold text-[var(--brand-deep)]"
                         onClick={() => openMailto(n.mailto!)}
+                        aria-label={`Open email draft for ${n.title}`}
                       >
                         Open email draft
                       </button>
@@ -133,8 +177,9 @@ export function NotificationCenter() {
                     {!n.read && (
                       <button
                         type="button"
-                        className="text-xs font-bold text-[var(--muted)]"
+                        className="text-xs text-[var(--muted)] hover:underline"
                         onClick={() => markNoticeRead(n.id)}
+                        aria-label={`Mark as read: ${n.title}`}
                       >
                         Mark read
                       </button>
@@ -143,9 +188,7 @@ export function NotificationCenter() {
                 </li>
               ))}
               {notifications.length === 0 && (
-                <li className="px-2 py-8 text-center text-sm text-[var(--muted)]">
-                  No notices yet. Track a symbol or email a status letter from a stock page.
-                </li>
+                <li className="px-3 py-10 text-center text-sm text-[var(--muted)]">No notifications</li>
               )}
             </ul>
           </aside>

@@ -4,13 +4,19 @@ import { dropSession, readSession, type ServerUser } from "@/lib/user-store";
 
 export const SESSION_COOKIE = "lumina_sid";
 
-export function sessionCookieOptions() {
+/**
+ * Remember trusted devices for at least 30 days (90 days recommended).
+ */
+export const TRUSTED_DEVICE_MAX_AGE_SECONDS = 90 * 24 * 60 * 60; // 90 days (7,776,000s)
+export const STANDARD_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+
+export function sessionCookieOptions(remember: boolean = false) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 7 * 24 * 60 * 60,
+    maxAge: remember ? TRUSTED_DEVICE_MAX_AGE_SECONDS : STANDARD_SESSION_MAX_AGE_SECONDS,
   };
 }
 
@@ -37,8 +43,8 @@ export async function sessionUser(request: NextRequest): Promise<ServerUser | nu
   return readSession(parsed.userId, parsed.token);
 }
 
-export function withSessionCookie(response: NextResponse, userId: string, token: string) {
-  response.cookies.set(SESSION_COOKIE, encodeSessionCookie(userId, token), sessionCookieOptions());
+export function withSessionCookie(response: NextResponse, userId: string, token: string, remember: boolean = true) {
+  response.cookies.set(SESSION_COOKIE, encodeSessionCookie(userId, token), sessionCookieOptions(remember));
   return response;
 }
 

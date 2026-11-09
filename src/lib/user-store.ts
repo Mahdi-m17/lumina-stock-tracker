@@ -19,6 +19,7 @@ import {
   usernameFromEmail,
 } from "@/lib/username";
 import { getDb, transaction, backupDatabase, getDatabaseStats } from "@/lib/db";
+import { encryptColumnValue, decryptColumnValue } from "@/lib/crypto-server";
 import {
   generateMfaSecret,
   verifyTotpCode,
@@ -70,6 +71,7 @@ export type PublicServerUser = {
 
 const PBKDF2_ITERATIONS = 150_000;
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+export const TRUSTED_DEVICE_SESSION_MS = 90 * 24 * 60 * 60 * 1000; // 90 days recommended for trusted devices
 const GOOGLE_SENTINEL = "google:v1";
 
 const DEFAULT_PREFS: TrackingPrefs = {
@@ -129,7 +131,7 @@ function mapUserRow(row: DbUserRow, sessions: DbSessionRow[] = []): ServerUser {
     resetTokenHash: row.reset_token_hash ?? undefined,
     resetExpires: row.reset_expires ?? undefined,
     mfaEnabled: Boolean(row.mfa_enabled),
-    mfaSecret: row.mfa_secret ?? undefined,
+    mfaSecret: row.mfa_secret ? decryptColumnValue(row.mfa_secret) ?? undefined : undefined,
     mfaBackupCodes: backupCodes,
     sessions: sessions.map((s) => ({ tokenHash: s.token_hash, expiresAt: s.expires_at })),
   };
@@ -327,6 +329,7 @@ export async function loginUser(
   login: string,
   password: string,
   mfaCode?: string,
+  remember: boolean = true,
 ): Promise<
   | { ok: true; user: ServerUser; sessionToken: string }
   | { ok: false; error: string; mfaRequired?: boolean }
@@ -340,8 +343,12 @@ export async function loginUser(
         : db.prepare("SELECT * FROM users WHERE username = ?").get(normalizeUsername(value))
     ) as unknown as DbUserRow | undefined;
 
+    // Use single generic error to prevent account enumeration
     if (!row || !verifyPassword(password, row.password_hash)) {
-      return { ok: false as const, error: "Email, username, or password is incorrect." };
+      return {
+        ok: false as const,
+        error: "Incorrect email or password. Please check your credentials or reset your password.",
+      };
     }
 
     if (row.mfa_enabled) {
@@ -353,7 +360,8 @@ export async function loginUser(
         };
       }
 
-      const totpValid = row.mfa_secret ? verifyTotpCode(row.mfa_secret, mfaCode) : false;
+      const mfaSecretPlain = row.mfa_secret ? decryptColumnValue(row.mfa_secret) : null;
+      const totpValid = mfaSecretPlain ? verifyTotpCode(mfaSecretPlain, mfaCode) : false;
       if (!totpValid) {
         let backupValid = false;
         if (row.mfa_backup_codes) {
@@ -380,7 +388,8 @@ export async function loginUser(
 
     const sessionToken = newToken();
     const tokenHash = sha256(sessionToken);
-    const expiresAt = Date.now() + SESSION_MS;
+    const sessionDurationMs = remember ? TRUSTED_DEVICE_SESSION_MS : SESSION_MS;
+    const expiresAt = Date.now() + sessionDurationMs;
     const now = new Date().toISOString();
 
     // Clean up expired sessions and keep maximum 8 active
@@ -604,6 +613,7 @@ export async function confirmUserMfa(
 
     const backupCodes = generateBackupCodes();
     const hashedCodes = backupCodes.map((c) => hashBackupCode(c));
+    const encryptedSecret = encryptColumnValue(secret);
 
     db.prepare(`
       UPDATE users SET
@@ -611,7 +621,7 @@ export async function confirmUserMfa(
         mfa_secret = ?,
         mfa_backup_codes = ?
       WHERE id = ?
-    `).run(secret, JSON.stringify(hashedCodes), userId);
+    `).run(encryptedSecret, JSON.stringify(hashedCodes), userId);
 
     return { ok: true as const, backupCodes };
   });
@@ -648,7 +658,8 @@ export function verifyUserMfaCode(userId: string, code: string): boolean {
     const cleanCode = code.trim();
     if (!cleanCode) return false;
 
-    const totpValid = row.mfa_secret ? verifyTotpCode(row.mfa_secret, cleanCode) : false;
+    const mfaSecretPlain = row.mfa_secret ? decryptColumnValue(row.mfa_secret) : null;
+    const totpValid = mfaSecretPlain ? verifyTotpCode(mfaSecretPlain, cleanCode) : false;
     if (totpValid) return true;
 
     if (row.mfa_backup_codes) {

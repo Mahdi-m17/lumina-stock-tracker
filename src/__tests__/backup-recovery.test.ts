@@ -27,6 +27,8 @@ import {
   resolveBackupDir,
   resolveOffsiteVaultDir,
   computeSha256,
+  findPointInTimeSnapshot,
+  createPreMigrationSnapshot,
 } from "../lib/backup-service";
 
 describe("Backups & Recovery Verification Suite", () => {
@@ -94,6 +96,34 @@ describe("Backups & Recovery Verification Suite", () => {
 
       const remaining = listBackupManifests();
       assert.strictEqual(remaining.length, 2, "List should reflect remaining count of 2");
+    });
+
+    it("verifies point-in-time recovery (PITR) snapshot lookup within retention window", () => {
+      const all = listBackupManifests();
+      assert.ok(all.length > 0);
+
+      // Locate snapshot for exact timestamp
+      const targetTime = all[0].createdAt;
+      const snapshot = findPointInTimeSnapshot(targetTime);
+      assert.ok(snapshot, "Must resolve snapshot for valid timestamp");
+      assert.strictEqual(snapshot.id, all[0].id);
+
+      // Locate snapshot for future timestamp (should return newest snapshot)
+      const futureTime = new Date(Date.now() + 86400000).toISOString();
+      const futureSnapshot = findPointInTimeSnapshot(futureTime);
+      assert.ok(futureSnapshot);
+      assert.strictEqual(futureSnapshot.id, all[0].id);
+
+      // Invalid timestamp returns null
+      assert.strictEqual(findPointInTimeSnapshot("invalid_iso_string"), null);
+    });
+
+    it("creates manual pre-migration snapshots before major schema changes or upgrades", () => {
+      const manifest = createPreMigrationSnapshot(4, "pre_migration_test_integrity");
+      assert.ok(manifest.id);
+      assert.strictEqual(manifest.trigger, "pre-migration");
+      assert.strictEqual(manifest.encrypted, true);
+      assert.ok(manifest.restoration?.ok, "Pre-migration snapshot must automatically verify restoration");
     });
   });
 

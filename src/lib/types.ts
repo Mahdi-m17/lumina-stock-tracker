@@ -25,6 +25,18 @@ export type SourceQuote = {
   updatedAt: string;
 };
 
+export type SessionKind = "pre" | "regular" | "after" | "closed";
+
+export type SessionSnapshot = {
+  kind: SessionKind;
+  label: string;
+  nyClock: string;
+  nyDate: string;
+  weekday: string;
+  minutesToNext: number;
+  nextLabel: string;
+};
+
 export type Quote = SourceQuote & {
   sources: SourceQuote[];
   consensus: {
@@ -34,6 +46,7 @@ export type Quote = SourceQuote & {
     spreadPercent: number;
     count: number;
   };
+  session?: SessionSnapshot;
 };
 
 export type NewsItem = {
@@ -128,6 +141,20 @@ export type PredictionResult = {
     stochasticK: number;
   };
   disclaimer: string;
+  timestamp?: string;
+  confidenceInterval?: {
+    lower68: number;
+    upper68: number;
+    lower95: number;
+    upper95: number;
+  };
+  hybridModel?: {
+    architecture: string;
+    lstmMemoryScore: number;
+    transformerAttentionWeights: number[];
+    backtestAccuracyPercent: number;
+    mape: number;
+  };
 };
 
 export type SourceStatus = {
@@ -140,7 +167,14 @@ export type SourceStatus = {
 
 export type AlertChannel = "browser" | "inapp" | "email";
 
-export type AlertType = "price" | "percent" | "sentiment" | "volume" | "news_keyword";
+export type AlertType =
+  | "price"
+  | "percent"
+  | "sentiment"
+  | "volume"
+  | "news_keyword"
+  | "portfolio"
+  | "event";
 
 export type PriceAlert = {
   id: string;
@@ -151,6 +185,9 @@ export type PriceAlert = {
   channels: AlertChannel[];
   createdAt: string;
   triggeredAt?: string;
+  paused?: boolean;
+  portfolioMetric?: "drawdown" | "cash_below" | "equity_above";
+  eventKind?: "earnings" | "dividend";
   /** For news_keyword alerts */
   keyword?: string;
   /** For sentiment alerts: fire when headline sentiment crosses this bias */

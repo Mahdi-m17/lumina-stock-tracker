@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { configuredOwnerEmail } from "@/lib/site-owner";
@@ -9,19 +9,31 @@ export function SiteOwnership() {
   const { user, isOwner, takeOwnership } = useAuth();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const locked = configuredOwnerEmail();
 
   if (!user) return null;
 
   const onTake = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    setFieldError(null);
+
+    if (user.hasPassword && !password.trim()) {
+      setFieldError("Enter your account password to confirm site ownership.");
+      passwordRef.current?.focus();
+      passwordRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    setBusy(true);
     const err = await takeOwnership(password);
     setBusy(false);
     if (err) {
       setError(err);
+      passwordRef.current?.focus();
       return;
     }
     setPassword("");
@@ -64,27 +76,42 @@ export function SiteOwnership() {
               This install is reserved for a specific owner email. Sign in with that address.
             </p>
           )}
-          <form onSubmit={onTake} className="mt-4 flex max-w-md flex-col gap-3">
+          <form onSubmit={onTake} noValidate className="mt-4 flex max-w-md flex-col gap-3">
             {user.hasPassword ? (
-              <label className="block text-sm font-semibold">
-                Confirm password
+              <div>
+                <label htmlFor="ownership-password" className="block text-sm font-semibold">
+                  Confirm password
+                </label>
                 <input
+                  ref={passwordRef}
+                  id="ownership-password"
                   className="field mt-1.5"
                   type="password"
                   autoComplete="current-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setFieldError(null);
+                    setError(null);
+                  }}
                   required
                   disabled={reservedForSomeoneElse}
+                  aria-invalid={Boolean(fieldError)}
+                  aria-describedby={fieldError ? "ownership-password-error" : undefined}
                 />
-              </label>
+                {fieldError && (
+                  <span id="ownership-password-error" className="field-error" role="alert">
+                    {fieldError}
+                  </span>
+                )}
+              </div>
             ) : (
               <p className="text-sm text-[var(--muted)]">
                 This account uses Google. Confirm here to take ownership of this device.
               </p>
             )}
             {error && (
-              <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral)]">
+              <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral)]" role="alert" aria-live="assertive">
                 {error}
               </p>
             )}

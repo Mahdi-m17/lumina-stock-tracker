@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { EmailLetterPreview } from "@/components/EmailLetterPreview";
 import { StatusChip } from "@/components/StatusChip";
 import { useAuth } from "@/components/AuthProvider";
@@ -42,7 +42,11 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
   const [sentimentTarget, setSentimentTarget] = useState<"bullish" | "bearish">("bullish");
   const [channels, setChannels] = useState<AlertChannel[]>(["browser", "inapp", "email"]);
   const [message, setMessage] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
   const [showLetter, setShowLetter] = useState(false);
+
+  const targetRef = useRef<HTMLInputElement>(null);
+  const keywordRef = useRef<HTMLInputElement>(null);
 
   const nextPath = `/stock/${encodeURIComponent(symbol)}`;
   const mine = useMemo(
@@ -107,25 +111,51 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
   };
 
   const saveAlert = async () => {
+    setAlertError(null);
+    setMessage(null);
+
     if (!channels.length) {
-      setMessage("Pick at least one notification channel.");
+      setAlertError("Pick at least one notification channel (Browser, In-app, or Email draft).");
       return;
     }
 
     if (alertType === "news_keyword") {
       if (!keyword.trim()) {
-        setMessage("Enter a news keyword to watch.");
+        setAlertError("Enter at least one news keyword (e.g., earnings, FDA, upgrade) to watch.");
+        keywordRef.current?.focus();
+        keywordRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
     } else {
       const n = Number(target);
-      if (!Number.isFinite(n) || n <= 0) {
-        setMessage(
-          alertType === "sentiment"
-            ? "Enter a sentiment score threshold (e.g. 65)."
-            : "Enter a valid target.",
-        );
-        return;
+      if (alertType === "price") {
+        if (!Number.isFinite(n) || n <= 0) {
+          setAlertError("Enter a positive price target greater than 0 (e.g. 150.00).");
+          targetRef.current?.focus();
+          targetRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      } else if (alertType === "percent") {
+        if (!Number.isFinite(n) || n <= 0) {
+          setAlertError("Enter a positive percent move threshold greater than 0 (e.g. 5 for a 5% move).");
+          targetRef.current?.focus();
+          targetRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      } else if (alertType === "volume") {
+        if (!Number.isFinite(n) || n <= 0) {
+          setAlertError("Enter a positive volume threshold greater than 0 (e.g. 1,000,000 shares).");
+          targetRef.current?.focus();
+          targetRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      } else if (alertType === "sentiment") {
+        if (!Number.isFinite(n) || n < 1 || n > 100) {
+          setAlertError("Enter a sentiment score threshold between 1 and 100 (e.g. 65).");
+          targetRef.current?.focus();
+          targetRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
       }
     }
 
@@ -309,73 +339,145 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
           Price, percent, volume, headline sentiment, or keyword triggers.
         </p>
         <div className="mt-3 grid gap-2">
-          <select
-            className="field"
-            value={alertType}
-            onChange={(e) => setAlertType(e.target.value as AlertType)}
-          >
-            <option value="price">Price target</option>
-            <option value="percent">Percent move</option>
-            <option value="volume">Volume threshold</option>
-            <option value="sentiment">News sentiment</option>
-            <option value="news_keyword">News keyword</option>
-          </select>
+          <div>
+            <label htmlFor="track-alert-type" className="sr-only">
+              Alert type
+            </label>
+            <select
+              id="track-alert-type"
+              className="field"
+              value={alertType}
+              onChange={(e) => setAlertType(e.target.value as AlertType)}
+              aria-label="Alert trigger type"
+            >
+              <option value="price">Price target</option>
+              <option value="percent">Percent move</option>
+              <option value="volume">Volume threshold</option>
+              <option value="sentiment">News sentiment</option>
+              <option value="news_keyword">News keyword</option>
+            </select>
+          </div>
 
           {(alertType === "price" || alertType === "percent" || alertType === "volume") && (
             <div className="grid grid-cols-2 gap-2">
-              <select
-                className="field"
-                value={direction}
-                onChange={(e) => setDirection(e.target.value as "above" | "below")}
-              >
-                <option value="above">Above / up</option>
-                <option value="below">Below / down</option>
-              </select>
-              <input
-                className="field"
-                inputMode="decimal"
-                placeholder={
-                  alertType === "price"
-                    ? "Target price"
-                    : alertType === "percent"
-                      ? "Percent e.g. 5"
-                      : "Volume e.g. 1000000"
-                }
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-              />
+              <div>
+                <label htmlFor="track-direction" className="sr-only">
+                  Direction
+                </label>
+                <select
+                  id="track-direction"
+                  className="field"
+                  value={direction}
+                  onChange={(e) => setDirection(e.target.value as "above" | "below")}
+                  aria-label="Alert direction"
+                >
+                  <option value="above">Above / up</option>
+                  <option value="below">Below / down</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="track-target" className="sr-only">
+                  Threshold value
+                </label>
+                <input
+                  ref={targetRef}
+                  id="track-target"
+                  className="field"
+                  inputMode="decimal"
+                  placeholder={
+                    alertType === "price"
+                      ? "Target price"
+                      : alertType === "percent"
+                        ? "Percent e.g. 5"
+                        : "Volume e.g. 1000000"
+                  }
+                  value={target}
+                  onChange={(e) => {
+                    setTarget(e.target.value);
+                    setAlertError(null);
+                  }}
+                  aria-invalid={Boolean(alertError && (alertType === "price" || alertType === "percent" || alertType === "volume"))}
+                  aria-describedby={alertError ? "custom-alert-error" : undefined}
+                  aria-label={
+                    alertType === "price"
+                      ? "Target price"
+                      : alertType === "percent"
+                        ? "Percent move threshold"
+                        : "Volume threshold"
+                  }
+                />
+              </div>
             </div>
           )}
 
           {alertType === "sentiment" && (
             <div className="grid grid-cols-2 gap-2">
-              <select
-                className="field"
-                value={sentimentTarget}
-                onChange={(e) => setSentimentTarget(e.target.value as "bullish" | "bearish")}
-              >
-                <option value="bullish">Bullish headlines</option>
-                <option value="bearish">Bearish headlines</option>
-              </select>
-              <input
-                className="field"
-                inputMode="decimal"
-                placeholder="Score e.g. 65"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-              />
+              <div>
+                <label htmlFor="track-sentiment" className="sr-only">
+                  Sentiment trigger
+                </label>
+                <select
+                  id="track-sentiment"
+                  className="field"
+                  value={sentimentTarget}
+                  onChange={(e) => setSentimentTarget(e.target.value as "bullish" | "bearish")}
+                  aria-label="Sentiment trigger target"
+                >
+                  <option value="bullish">Bullish headlines</option>
+                  <option value="bearish">Bearish headlines</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="track-sentiment-target" className="sr-only">
+                  Sentiment score threshold
+                </label>
+                <input
+                  ref={targetRef}
+                  id="track-sentiment-target"
+                  className="field"
+                  inputMode="decimal"
+                  placeholder="Score e.g. 65"
+                  value={target}
+                  onChange={(e) => {
+                    setTarget(e.target.value);
+                    setAlertError(null);
+                  }}
+                  aria-invalid={Boolean(alertError && alertType === "sentiment")}
+                  aria-describedby={alertError ? "custom-alert-error" : undefined}
+                  aria-label="Sentiment score threshold"
+                />
+              </div>
             </div>
           )}
 
           {alertType === "news_keyword" && (
-            <input
-              className="field"
-              placeholder="Keyword e.g. earnings, FDA, upgrade"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-            />
+            <div>
+              <label htmlFor="track-keyword" className="sr-only">
+                News keyword trigger
+              </label>
+              <input
+                ref={keywordRef}
+                id="track-keyword"
+                className="field"
+                placeholder="Keyword e.g. earnings, FDA, upgrade"
+                value={keyword}
+                onChange={(e) => {
+                  setKeyword(e.target.value);
+                  setAlertError(null);
+                }}
+                aria-invalid={Boolean(alertError && alertType === "news_keyword")}
+                aria-describedby={alertError ? "custom-alert-error" : undefined}
+                aria-label="News keyword trigger"
+              />
+            </div>
           )}
         </div>
+
+        {alertError && (
+          <span id="custom-alert-error" className="field-error" role="alert">
+            {alertError}
+          </span>
+        )}
 
         <p className="mt-3 text-xs font-bold">Notify me via</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -391,6 +493,7 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
               type="button"
               className={`btn-ghost !px-2.5 !py-1 text-xs ${channels.includes(id) ? "is-active" : ""}`}
               onClick={() => toggleChannel(id)}
+              aria-pressed={channels.includes(id)}
             >
               {label}
             </button>
@@ -398,9 +501,12 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
         </div>
 
         {channels.includes("email") && (
-          <label className="mt-3 block text-xs font-bold">
-            Email drafts to
+          <div>
+            <label htmlFor="track-alert-email" className="mt-3 block text-xs font-bold">
+              Email drafts to <span className="font-normal text-[var(--muted)]">(optional)</span>
+            </label>
             <input
+              id="track-alert-email"
               className="field mt-1.5"
               type="email"
               placeholder={user.email}
@@ -410,7 +516,7 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
             <span className="mt-1 block font-medium text-[var(--muted)]">
               {emailDraftHint(emailTo || user.email)}
             </span>
-          </label>
+          </div>
         )}
 
         <p className="mt-2 text-[11px] text-[var(--muted)]">
@@ -422,7 +528,7 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
           Save smart alert
         </button>
         {message && (
-          <p className="mt-2 rounded-xl bg-[var(--mint-soft)] px-3 py-2 text-xs text-[var(--brand-deep)]">
+          <p className="mt-2 rounded-xl bg-[var(--mint-soft)] px-3 py-2 text-xs text-[var(--brand-deep)]" role="status" aria-live="polite">
             {message}
           </p>
         )}
@@ -445,6 +551,7 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
                 type="button"
                 className="text-[var(--muted)] hover:text-[var(--coral)]"
                 onClick={() => removeAlert(a.id)}
+                aria-label={`Remove alert: ${describeAlert(a)}`}
               >
                 Remove
               </button>

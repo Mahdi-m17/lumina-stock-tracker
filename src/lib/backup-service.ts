@@ -561,6 +561,45 @@ export function getLatestBackupManifest(): BackupManifest | null {
 }
 
 /**
+ * Point-In-Time Recovery (PITR) Snapshot Locator:
+ * Identifies the exact backup snapshot created at or immediately prior to a target timestamp,
+ * enabling point-in-time recovery within the retention window.
+ */
+export function findPointInTimeSnapshot(targetTimestamp: string): BackupManifest | null {
+  const targetMs = new Date(targetTimestamp).getTime();
+  if (Number.isNaN(targetMs)) return null;
+
+  const manifests = listBackupManifests();
+  // Manifests are sorted chronologically (newest first).
+  // Find the closest snapshot created at or before targetMs.
+  for (const m of manifests) {
+    const createdMs = new Date(m.createdAt).getTime();
+    if (createdMs <= targetMs) {
+      return m;
+    }
+  }
+
+  // If all backups are newer than targetMs, return the oldest available snapshot within retention
+  return manifests.length > 0 ? manifests[manifests.length - 1] : null;
+}
+
+/**
+ * Pre-Migration Snapshot Trigger:
+ * Creates an atomic, AES-256-GCM encrypted backup snapshot before major schema changes,
+ * migrations, or platform version upgrades.
+ */
+export function createPreMigrationSnapshot(migrationVersion: number, migrationName: string): BackupManifest {
+  void migrationVersion;
+  void migrationName;
+  const result = createAutomatedBackup({
+    trigger: "pre-migration",
+    verifyRestoration: true,
+    replicateOffsite: true,
+  });
+  return result.manifest;
+}
+
+/**
  * Tests restoration for a designated backup ID (or latest if omitted).
  */
 export function testBackupRestoration(backupId?: string): RestorationTestResult {

@@ -11,8 +11,8 @@ export function AuthStage({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <main className="auth-stage">
+    <div className="auth-stage">
       <div className="auth-frame">{children}</div>
-    </main>
+    </div>
   );
 }

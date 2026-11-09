@@ -30,17 +30,22 @@ export function StockNotes({ symbol }: Props) {
       <p className="mt-1 text-sm text-[var(--muted)]">
         Capture thesis, levels, or questions. Saved in this browser.
       </p>
+      <label htmlFor={`stock-notes-${symbol}`} className="sr-only">
+        Your notes on {symbol}
+      </label>
       <textarea
+        id={`stock-notes-${symbol}`}
         className="field mt-4"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="e.g. Watching breakout above 180 · earnings next week…"
+        aria-label={`Your notes on ${symbol}`}
       />
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" className="btn-primary" onClick={onSave}>
+        <button type="button" className="btn-primary" onClick={onSave} aria-label={`Save note for ${symbol}`}>
           Save note
         </button>
-        {saved && <span className="text-sm font-semibold text-[var(--emerald-deep)]">Saved</span>}
+        {saved && <span className="text-sm font-semibold text-[var(--emerald-deep)]" role="status" aria-live="polite">Saved</span>}
       </div>
     </div>
   );

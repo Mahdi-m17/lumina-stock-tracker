@@ -18,6 +18,7 @@ export function MarketsPage() {
   const { user, favorites, tracked } = useAuth();
   const { recentSymbols } = useWorkspace();
   const [tape, setTape] = useState<Quote[]>([]);
+  const [tickerPaused, setTickerPaused] = useState(false);
 
   useEffect(() => {
     fetch("/api/watchlist")
@@ -31,7 +32,7 @@ export function MarketsPage() {
 
   return (
     <AppShell>
-      <main className="page-shell py-5 sm:py-7">
+      <div className="page-shell py-5 sm:py-7">
         <section className="panel p-5 sm:p-6">
           <p className="eyebrow">Markets</p>
           <h1 className="brand-display mt-2 text-[1.75rem] font-semibold leading-[1.15] sm:text-3xl">
@@ -47,18 +48,40 @@ export function MarketsPage() {
 
         {tape.length > 0 && (
           <div className="ticker-bar mt-5 w-full min-w-0 overflow-hidden rounded-2xl">
-            <div className="ticker-track flex w-max gap-10 whitespace-nowrap py-2.5 text-[13px]">
+            <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface-strong)]/70 px-4 py-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                Market Tape
+              </span>
+              <button
+                type="button"
+                className="ticker-toggle-btn"
+                onClick={() => setTickerPaused(!tickerPaused)}
+                aria-label={tickerPaused ? "Resume ticker animation" : "Pause ticker animation"}
+                aria-pressed={tickerPaused}
+              >
+                <span aria-hidden="true">{tickerPaused ? "▶" : "⏸"}</span>
+                <span>{tickerPaused ? "Resume" : "Pause"}</span>
+              </button>
+            </div>
+            <div
+              className={`ticker-track flex w-max gap-10 whitespace-nowrap py-2.5 text-[13px] ${
+                tickerPaused ? "is-paused" : ""
+              }`}
+            >
               {[...tape, ...tape].map((q, i) => (
                 <button
                   key={`${q.symbol}-${i}`}
                   type="button"
                   onClick={() => go(q.symbol)}
                   className="inline-flex items-center gap-2.5 px-2 text-[var(--ink)]"
+                  aria-label={`Open ${q.symbol}, price ${formatPrice(q.price, q.currency)}, ${q.changePercent >= 0 ? "up" : "down"} ${formatPercent(q.changePercent)}`}
                 >
                   <span className="font-bold">{q.symbol}</span>
                   <span className="tabular text-[var(--ink-soft)]">{formatPrice(q.price, q.currency)}</span>
-                  <span className={`tabular font-bold ${q.changePercent >= 0 ? "up" : "down"}`}>
-                    {formatPercent(q.changePercent)}
+                  <span className={`tabular font-bold inline-flex items-center gap-0.5 ${q.changePercent >= 0 ? "up" : "down"}`}>
+                    <span aria-hidden="true">{q.changePercent >= 0 ? "▲" : "▼"}</span>
+                    <span className="sr-only">{q.changePercent >= 0 ? "Up: " : "Down: "}</span>
+                    <span>{formatPercent(q.changePercent)}</span>
                   </span>
                 </button>
               ))}
@@ -76,14 +99,23 @@ export function MarketsPage() {
                 </h2>
               </div>
               {user && (
-                <Link href="/profile" className="text-sm font-bold text-[var(--brand-deep)]">
-                  Profile →
+                <Link
+                  href="/profile"
+                  className="text-sm font-bold text-[var(--brand-deep)]"
+                  aria-label="View your profile and watchlists"
+                >
+                  View profile →
                 </Link>
               )}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {recentSymbols.slice(0, 8).map((s) => (
-                <Link key={`r-${s}`} href={`/stock/${encodeURIComponent(s)}`} className="chip">
+                <Link
+                  key={`r-${s}`}
+                  href={`/stock/${encodeURIComponent(s)}`}
+                  className="chip"
+                  aria-label={`Open recent symbol ${s}`}
+                >
                   {s}
                 </Link>
               ))}
@@ -92,7 +124,12 @@ export function MarketsPage() {
                   .filter((s) => !recentSymbols.includes(s))
                   .slice(0, 8)
                   .map((s) => (
-                    <Link key={`f-${s}`} href={`/stock/${encodeURIComponent(s)}`} className="chip is-active">
+                    <Link
+                      key={`f-${s}`}
+                      href={`/stock/${encodeURIComponent(s)}`}
+                      className="chip is-active"
+                      aria-label={`Open saved symbol ${s}`}
+                    >
                       {s}
                     </Link>
                   ))}
@@ -107,7 +144,7 @@ export function MarketsPage() {
             <MoversPanel quotes={tape} onSelect={go} />
           </div>
         </div>
-      </main>
+      </div>
     </AppShell>
   );
 }

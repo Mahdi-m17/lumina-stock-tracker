@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
@@ -10,19 +10,40 @@ export function ForgotPasswordPage() {
   const { requestPasswordReset } = useAuth();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resetLink, setResetLink] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
+  const emailRef = useRef<HTMLInputElement>(null);
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    setFieldError(null);
     setResetLink(null);
-    const result = await requestPasswordReset(email);
+
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setFieldError("Enter your account email address to receive a password reset link.");
+      emailRef.current?.focus();
+      emailRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setFieldError("Please enter a valid email address with an '@' and a domain (e.g., name@example.com).");
+      emailRef.current?.focus();
+      emailRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    setBusy(true);
+    const result = await requestPasswordReset(trimmed);
     setBusy(false);
     if (result.error && !result.mailed && !result.token) {
       setError(result.error);
+      emailRef.current?.focus();
       return;
     }
     setSent(true);
@@ -34,7 +55,7 @@ export function ForgotPasswordPage() {
   return (
     <AppShell>
       <AuthStage>
-        <form onSubmit={onSubmit} className="panel auth-panel space-y-5 p-6 sm:p-8">
+        <form onSubmit={onSubmit} noValidate className="panel auth-panel space-y-5 p-6 sm:p-8">
           <div>
             <p className="eyebrow">Account recovery</p>
             <h1 className="brand-display mt-2 text-3xl font-semibold">Forgot password</h1>
@@ -42,22 +63,37 @@ export function ForgotPasswordPage() {
               Enter your email. If mail is connected on this install, a reset link arrives in your inbox.
             </p>
           </div>
-          <label className="block text-sm font-semibold">
-            Email
+          <div>
+            <label htmlFor="forgot-email" className="block text-sm font-semibold">
+              Email
+            </label>
             <input
+              ref={emailRef}
+              id="forgot-email"
               className="field mt-1.5"
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setFieldError(null);
+                setError(null);
+              }}
               required
+              aria-invalid={Boolean(fieldError)}
+              aria-describedby={fieldError ? "forgot-email-error" : undefined}
             />
-          </label>
+            {fieldError && (
+              <span id="forgot-email-error" className="field-error" role="alert">
+                {fieldError}
+              </span>
+            )}
+          </div>
           {error && (
-            <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral)]">{error}</p>
+            <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral)]" role="alert" aria-live="assertive">{error}</p>
           )}
           {sent && (
-            <div className="rounded-xl bg-[var(--mint-soft)] px-3 py-3 text-sm text-[var(--brand-deep)]">
+            <div className="rounded-xl bg-[var(--mint-soft)] px-3 py-3 text-sm text-[var(--brand-deep)]" role="status">
               {resetLink ? (
                 <>
                   <p>Server mail is not connected yet, so here is a one-time reset link for this browser.</p>

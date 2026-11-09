@@ -86,20 +86,34 @@ export function ComparePanel({ primary, onSelect }: Props) {
           <h3 className="brand-display mt-1 text-lg font-semibold sm:text-xl">Compare two symbols</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="compare-left" className="sr-only">
+            Primary comparison symbol
+          </label>
           <input
+            id="compare-left"
             className="field !w-24"
             value={left}
             onChange={(e) => setLeft(e.target.value.toUpperCase())}
-            aria-label="Left symbol"
+            aria-label="Primary comparison symbol"
           />
-          <button type="button" className="btn-ghost !px-3" onClick={swap} title="Swap sides">
+          <button
+            type="button"
+            className="btn-ghost !px-3"
+            onClick={swap}
+            title="Swap comparison sides"
+            aria-label="Swap comparison sides"
+          >
             vs
           </button>
+          <label htmlFor="compare-right" className="sr-only">
+            Secondary comparison symbol
+          </label>
           <input
+            id="compare-right"
             className="field !w-24"
             value={right}
             onChange={(e) => setRight(e.target.value.toUpperCase())}
-            aria-label="Right symbol"
+            aria-label="Secondary comparison symbol"
           />
         </div>
       </div>

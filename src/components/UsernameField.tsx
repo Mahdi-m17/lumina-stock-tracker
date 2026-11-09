@@ -11,9 +11,19 @@ type Props = {
   current?: string;
   required?: boolean;
   hint?: string;
+  error?: string;
+  inputRef?: React.Ref<HTMLInputElement>;
 };
 
-export function UsernameField({ value, onChange, current, required = true, hint }: Props) {
+export function UsernameField({
+  value,
+  onChange,
+  current,
+  required = true,
+  hint,
+  error,
+  inputRef,
+}: Props) {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -66,33 +76,48 @@ export function UsernameField({ value, onChange, current, required = true, hint 
     };
   }, [value, current]);
 
-  const tone =
-    status === "ok"
+  const isInvalid = Boolean(error) || status === "taken" || status === "invalid";
+  const tone = error
+    ? "text-[var(--coral)]"
+    : status === "ok"
       ? "text-[var(--emerald-deep)]"
       : status === "taken" || status === "invalid"
         ? "text-[var(--coral)]"
         : "text-[var(--muted)]";
 
   return (
-    <label className="block text-sm font-semibold">
-      Username
+    <div>
+      <label htmlFor="username-input" className="block text-sm font-semibold">
+        Username {!required && <span className="font-normal text-xs text-[var(--muted)]">(optional)</span>}
+      </label>
       <input
+        ref={inputRef}
+        id="username-input"
         className="field mt-1.5"
         autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         value={value}
         onChange={(e) => onChange(e.target.value.toLowerCase())}
         minLength={3}
         maxLength={24}
         placeholder="e.g. mahdi"
         required={required}
-        aria-invalid={status === "taken" || status === "invalid"}
+        aria-invalid={isInvalid}
         aria-describedby="username-help"
       />
-      <span id="username-help" className={`mt-1 block text-xs font-medium ${tone}`}>
-        {message ??
+      <span
+        id="username-help"
+        className={`mt-1 block text-xs font-medium ${tone}`}
+        role={isInvalid ? "alert" : undefined}
+        aria-live="polite"
+      >
+        {error ??
+          message ??
           hint ??
           "Unique on this Lumina install. Starts with a letter; letters, numbers, and underscores."}
       </span>
-    </label>
+    </div>
   );
 }

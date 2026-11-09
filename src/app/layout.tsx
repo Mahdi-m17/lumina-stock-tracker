@@ -7,6 +7,7 @@ import { TradingProvider } from "@/components/TradingProvider";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SmartAlertEngine } from "@/components/SmartAlertEngine";
 import { NotificationCenter } from "@/components/NotificationCenter";
+import { CookieConsentProvider } from "@/components/CookieConsentProvider";
 import { COPYRIGHT_NOTICE, SITE_NAME, SITE_STATEMENT, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 
@@ -59,10 +60,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AuthProvider>
             <TradingProvider>
               <WorkspaceProvider>
-                {children}
-                <CommandPalette />
-                <SmartAlertEngine />
-                <NotificationCenter />
+                <CookieConsentProvider>
+                  {children}
+                  <CommandPalette />
+                  <SmartAlertEngine />
+                  <NotificationCenter />
+                </CookieConsentProvider>
               </WorkspaceProvider>
             </TradingProvider>
           </AuthProvider>

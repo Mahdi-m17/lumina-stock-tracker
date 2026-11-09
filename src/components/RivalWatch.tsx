@@ -44,6 +44,7 @@ export function RivalWatch({ limit = 8, title = "Rival watch", compact }: Props)
               key={`${pair.left}-${pair.right}`}
               href={`/stock/${encodeURIComponent(pair.left)}`}
               className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-3 transition hover:border-[var(--brand)]"
+              aria-label={`Matchup: ${pair.label} (${pair.left} vs ${pair.right})`}
             >
               <p className="text-sm font-bold">{pair.label}</p>
               <p className="mt-0.5 text-[11px] text-[var(--muted)]">{pair.why}</p>
@@ -51,8 +52,10 @@ export function RivalWatch({ limit = 8, title = "Rival watch", compact }: Props)
                 <span className="tabular">
                   <span className="font-bold">{pair.left}</span>{" "}
                   {a ? (
-                    <span className={a.changePercent >= 0 ? "up" : "down"}>
-                      {formatPercent(a.changePercent)}
+                    <span className={`inline-flex items-center gap-0.5 ${a.changePercent >= 0 ? "up" : "down"}`}>
+                      <span aria-hidden="true">{a.changePercent >= 0 ? "▲" : "▼"}</span>
+                      <span className="sr-only">{a.changePercent >= 0 ? "Gain: " : "Loss: "}</span>
+                      <span>{formatPercent(a.changePercent)}</span>
                     </span>
                   ) : (
                     <span className="text-[var(--muted)]">…</span>
@@ -61,8 +64,10 @@ export function RivalWatch({ limit = 8, title = "Rival watch", compact }: Props)
                 <span className="tabular text-right">
                   <span className="font-bold">{pair.right}</span>{" "}
                   {b ? (
-                    <span className={b.changePercent >= 0 ? "up" : "down"}>
-                      {formatPercent(b.changePercent)}
+                    <span className={`inline-flex items-center justify-end gap-0.5 ${b.changePercent >= 0 ? "up" : "down"}`}>
+                      <span aria-hidden="true">{b.changePercent >= 0 ? "▲" : "▼"}</span>
+                      <span className="sr-only">{b.changePercent >= 0 ? "Gain: " : "Loss: "}</span>
+                      <span>{formatPercent(b.changePercent)}</span>
                     </span>
                   ) : (
                     <span className="text-[var(--muted)]">…</span>
