@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LuminaMark } from "@/components/LuminaMark";
 import { useAuth } from "@/components/AuthProvider";
+import { useCookieConsent } from "@/components/CookieConsentProvider";
+import { UserFeedbackModal } from "@/components/UserFeedbackModal";
 import {
   COPYRIGHT_NOTICE,
   EDUCATION_NOTICE,
@@ -16,6 +19,8 @@ import { isAuthPath } from "@/lib/security";
 export function SiteFooter() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
+  const { openPreferences, openCcpaModal } = useCookieConsent();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const signedIn = Boolean(user);
   const quiet = isAuthPath(pathname);
 
@@ -29,7 +34,7 @@ export function SiteFooter() {
         }`}
       >
         <div className={`min-w-0 ${quiet ? "mx-auto max-w-md" : ""}`}>
-          <Link href="/" className="inline-flex items-center gap-2.5">
+          <Link href="/" className="inline-flex items-center gap-2.5" aria-label={`${SITE_NAME} home`}>
             <span className="logo-mark logo-mark-sm">
               <LuminaMark size={16} />
             </span>
@@ -38,9 +43,30 @@ export function SiteFooter() {
           {!quiet && (
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">{SITE_STATEMENT}</p>
           )}
+          {quiet && (
+            <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs font-semibold text-[var(--muted)]">
+              <Link href="/privacy" className="hover:text-[var(--foreground)]">Privacy</Link>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={openPreferences}
+                className="hover:text-[var(--brand-deep)] underline"
+              >
+                Cookie Preferences
+              </button>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={openCcpaModal}
+                className="hover:text-[var(--brand-deep)] underline"
+              >
+                Do Not Sell or Share My Personal Information
+              </button>
+            </div>
+          )}
         </div>
         {!quiet && (
-          <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold lg:justify-center">
+          <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold lg:justify-center" aria-label="Footer navigation">
             <Link href="/markets">Markets</Link>
             {signedIn ? (
               <>
@@ -53,7 +79,33 @@ export function SiteFooter() {
                 <Link href="/signup">Sign up</Link>
               </>
             )}
+            <Link href="/insights">Insights</Link>
+            <Link href="/portfolio">Portfolio</Link>
+            <Link href="/alerts">Alerts</Link>
             <Link href="/privacy">Privacy & GDPR</Link>
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="text-left font-semibold text-[var(--brand)] hover:underline transition"
+            >
+              Feedback & Suggestions
+            </button>
+            <button
+              type="button"
+              id="footer-cookie-prefs"
+              onClick={openPreferences}
+              className="text-left font-semibold text-[var(--ink-soft)] hover:text-[var(--brand-deep)] transition"
+            >
+              Cookie Preferences
+            </button>
+            <button
+              type="button"
+              id="footer-ccpa-link"
+              onClick={openCcpaModal}
+              className="text-left font-semibold text-[var(--ink-soft)] hover:text-[var(--brand-deep)] transition"
+            >
+              Do Not Sell or Share My Personal Information
+            </button>
           </nav>
         )}
         <div
@@ -64,6 +116,7 @@ export function SiteFooter() {
           <p>{EDUCATION_NOTICE}</p>
         </div>
       </div>
+      <UserFeedbackModal isOpen={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </footer>
   );
 }

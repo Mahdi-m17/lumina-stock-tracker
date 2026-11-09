@@ -132,7 +132,7 @@ export function DashboardPage() {
   if (loading || !user) {
     return (
       <AppShell>
-        <main className="page-shell py-6 text-[var(--muted)]">Loading dashboard…</main>
+        <div className="page-shell py-6 text-[var(--muted)]">Loading dashboard…</div>
       </AppShell>
     );
   }
@@ -141,7 +141,7 @@ export function DashboardPage() {
 
   return (
     <AppShell>
-      <main className="page-shell py-4 sm:py-6">
+      <div className="page-shell py-4 sm:py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Dashboard</p>
@@ -173,15 +173,25 @@ export function DashboardPage() {
                     key={w.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-2.5"
                   >
-                    <label className="flex items-center gap-2 text-sm font-semibold">
-                      <input type="checkbox" checked={on} onChange={() => toggleWidget(w.id)} />
+                    <label htmlFor={`widget-toggle-${w.id}`} className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                      <input id={`widget-toggle-${w.id}`} type="checkbox" checked={on} onChange={() => toggleWidget(w.id)} />
                       {w.label}
                     </label>
                     <div className="flex gap-1">
-                      <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => moveWidget(w.id, -1)}>
+                      <button
+                        type="button"
+                        className="btn-ghost !px-2 !py-1 text-xs"
+                        onClick={() => moveWidget(w.id, -1)}
+                        aria-label={`Move ${w.label} widget up`}
+                      >
                         Up
                       </button>
-                      <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => moveWidget(w.id, 1)}>
+                      <button
+                        type="button"
+                        className="btn-ghost !px-2 !py-1 text-xs"
+                        onClick={() => moveWidget(w.id, 1)}
+                        aria-label={`Move ${w.label} widget down`}
+                      >
                         Down
                       </button>
                     </div>
@@ -191,6 +201,27 @@ export function DashboardPage() {
             </ul>
           </section>
         )}
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            href="/portfolio"
+            className="panel !py-2.5 !px-4 text-xs font-semibold text-[var(--ink)] hover:border-[var(--brand)] transition-colors flex items-center gap-1.5"
+          >
+            <span aria-hidden>💼</span> Full Portfolio Desk →
+          </Link>
+          <Link
+            href="/alerts"
+            className="panel !py-2.5 !px-4 text-xs font-semibold text-[var(--ink)] hover:border-[var(--brand)] transition-colors flex items-center gap-1.5"
+          >
+            <span aria-hidden>🔔</span> Smart Alerts Hub →
+          </Link>
+          <Link
+            href="/insights"
+            className="panel !py-2.5 !px-4 text-xs font-semibold text-[var(--ink)] hover:border-[var(--brand)] transition-colors flex items-center gap-1.5"
+          >
+            <span aria-hidden>🤖</span> Market Insights & AI Signals →
+          </Link>
+        </div>
 
         <div className="desk-stack mt-5">
           <div className="dash-grid">
@@ -240,6 +271,11 @@ export function DashboardPage() {
                         </button>
                       );
                     })}
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-[var(--line)]">
+                    <Link href="/portfolio" className="btn-ghost !w-full text-center block text-xs">
+                      Open Full Portfolio Desk →
+                    </Link>
                   </div>
                 </section>
               );
@@ -419,7 +455,7 @@ export function DashboardPage() {
           })}
           </div>
         </div>
-      </main>
+      </div>
     </AppShell>
   );
 }

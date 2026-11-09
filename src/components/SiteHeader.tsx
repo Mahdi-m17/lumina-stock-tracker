@@ -78,9 +78,18 @@ export function SiteHeader() {
           </div>
 
           {!authOnly && (
-            <nav className="hidden items-center gap-8 lg:flex">
+            <nav className="hidden items-center gap-6 xl:gap-8 lg:flex" aria-label="Main navigation">
               <Link href="/markets" className={linkClass("/markets")}>
                 Markets
+              </Link>
+              <Link href="/insights" className={linkClass("/insights")}>
+                Insights
+              </Link>
+              <Link href="/portfolio" className={linkClass("/portfolio")}>
+                Portfolio
+              </Link>
+              <Link href="/alerts" className={linkClass("/alerts")}>
+                Alerts
               </Link>
               {signedIn && (
                 <>
@@ -177,9 +186,18 @@ export function SiteHeader() {
 
       {menuOpen && (
         <div className="mobile-menu-layer lg:hidden">
-          <nav className="mobile-menu" aria-label="Mobile">
+          <nav className="mobile-menu" aria-label="Mobile navigation">
             <Link href="/markets" className={mobileLinkClass("/markets")}>
               Markets
+            </Link>
+            <Link href="/insights" className={mobileLinkClass("/insights")}>
+              Insights
+            </Link>
+            <Link href="/portfolio" className={mobileLinkClass("/portfolio")}>
+              Portfolio
+            </Link>
+            <Link href="/alerts" className={mobileLinkClass("/alerts")}>
+              Alerts
             </Link>
             {user && (
               <>

@@ -6,3 +6,5 @@ Disallow: /dashboard/
 Disallow: /reset-password/
 Disallow: /forgot-password/
 Allow: /
+
+Sitemap: https://lumina-stock-tracker.netlify.app/sitemap.xml
