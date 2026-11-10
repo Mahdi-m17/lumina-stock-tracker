@@ -110,6 +110,16 @@ type BackupTelemetry = {
   } | null;
 };
 
+type SmtpStatus = {
+  configured: boolean;
+  transport: "smtp" | "resend" | "none";
+  host?: string;
+  port?: number;
+  user?: string;
+  secure?: boolean;
+  from: string;
+};
+
 export function OpsConsole() {
   const { user, loading, isOwner, isStaff, requireAuthPath, listCensus, hostSid, hostReady, setAccountRole } =
     useAuth();
@@ -135,6 +145,14 @@ export function OpsConsole() {
   const [retentionDays, setRetentionDays] = useState(30);
   const [auditTick, setAuditTick] = useState(0);
   const [auditNote, setAuditNote] = useState("");
+  const [smtpStatus, setSmtpStatus] = useState<SmtpStatus | null>(null);
+  const [smtpVerifying, setSmtpVerifying] = useState(false);
+  const [smtpSending, setSmtpSending] = useState(false);
+  const [smtpMessage, setSmtpMessage] = useState<string | null>(null);
+  const [smtpError, setSmtpError] = useState<string | null>(null);
+  const [testEmailInput, setTestEmailInput] = useState("");
+  const [smtpTick, setSmtpTick] = useState(0);
+
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
@@ -340,6 +358,75 @@ export function OpsConsole() {
       }
     } catch {
       setAuditNote("Failed to trigger log pruning.");
+    }
+  };
+
+    useEffect(() => {
+    if (!isStaff) return;
+    const headers: Record<string, string> = {};
+    if (hostSid) headers.Authorization = `Bearer ${hostSid}`;
+    fetch("/api/ops/smtp", { credentials: "include", headers })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const d = await r.json();
+        setSmtpStatus(d as SmtpStatus);
+      })
+      .catch(() => undefined);
+  }, [smtpTick, hostSid, isStaff]);
+
+  const onVerifySmtp = async () => {
+    setSmtpVerifying(true);
+    setSmtpMessage(null);
+    setSmtpError(null);
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (hostSid) headers.Authorization = `Bearer ${hostSid}`;
+      const res = await fetch("/api/ops/smtp", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ action: "verify" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setSmtpMessage(data.message || "SMTP handshake verified successfully!");
+      } else {
+        setSmtpError(data.message || data.error || "SMTP verification failed.");
+      }
+    } catch {
+      setSmtpError("Network error while verifying SMTP connection.");
+    } finally {
+      setSmtpVerifying(false);
+      setSmtpTick((t) => t + 1);
+    }
+  };
+
+  const onSendTestEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSmtpSending(true);
+    setSmtpMessage(null);
+    setSmtpError(null);
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (hostSid) headers.Authorization = `Bearer ${hostSid}`;
+      const res = await fetch("/api/ops/smtp", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ action: "send_test", targetEmail: testEmailInput || undefined }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setSmtpMessage(data.message || "Test email probe successfully dispatched!");
+        setTestEmailInput("");
+      } else {
+        setSmtpError(data.error || data.message || "Failed to send test email probe.");
+      }
+    } catch {
+      setSmtpError("Network error while dispatching test email.");
+    } finally {
+      setSmtpSending(false);
+      setSmtpTick((t) => t + 1);
     }
   };
 
@@ -799,6 +886,113 @@ export function OpsConsole() {
             </tbody>
           </table>
         </div>
+      </section>
+
+            {/* SMTP Email Transport Desk */}
+      <section className="mt-5 min-w-0 max-w-full ops-panel">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="ops-h">SMTP Email Transport Desk</h2>
+              <span
+                className={`rounded px-2 py-0.5 text-[10px] font-bold font-mono ${
+                  smtpStatus?.configured
+                    ? "bg-[var(--accent-emerald)]/15 text-[var(--accent-emerald)]"
+                    : "bg-amber-500/15 text-amber-400"
+                }`}
+              >
+                {smtpStatus?.configured
+                  ? `${smtpStatus.transport.toUpperCase()} ACTIVE`
+                  : "UNCONFIGURED"}
+              </span>
+            </div>
+            <p className="ops-mute mt-1">
+              Outbound transport engine for password resets, market alerts, and operator letters.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="ops-btn"
+              onClick={onVerifySmtp}
+              disabled={smtpVerifying || smtpSending || !smtpStatus?.configured}
+              title={
+                !smtpStatus?.configured
+                  ? "Configure SMTP in environment variables first"
+                  : "Verify socket handshake & authentication"
+              }
+            >
+              {smtpVerifying ? "Verifying Socket…" : "Verify Handshake"}
+            </button>
+          </div>
+        </div>
+
+        {smtpMessage && (
+          <div className="mt-3 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300 font-mono">
+            ✓ {smtpMessage}
+          </div>
+        )}
+        {smtpError && (
+          <div className="mt-3 rounded border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300 font-mono">
+            ⚠ {smtpError}
+          </div>
+        )}
+
+        <div className="mt-4 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded border border-[var(--ops-line)] p-3 bg-[var(--surface-sunken)]">
+            <span className="block text-xs uppercase text-[var(--text-dim)] font-mono">Transport</span>
+            <strong className="text-sm font-semibold text-[var(--foreground)]">
+              {smtpStatus?.transport === "smtp"
+                ? "Direct SMTP"
+                : smtpStatus?.transport === "resend"
+                  ? "Resend HTTP API"
+                  : "Disabled (Local only)"}
+            </strong>
+          </div>
+          <div className="rounded border border-[var(--ops-line)] p-3 bg-[var(--surface-sunken)]">
+            <span className="block text-xs uppercase text-[var(--text-dim)] font-mono">Host / Gateway</span>
+            <strong className="text-sm font-semibold text-[var(--foreground)] font-mono">
+              {smtpStatus?.host ?? "—"}
+            </strong>
+          </div>
+          <div className="rounded border border-[var(--ops-line)] p-3 bg-[var(--surface-sunken)]">
+            <span className="block text-xs uppercase text-[var(--text-dim)] font-mono">Port / Protocol</span>
+            <strong className="text-sm font-semibold text-[var(--foreground)] font-mono">
+              {smtpStatus?.port
+                ? `${smtpStatus.port} (${smtpStatus.secure ? "SSL 465" : "STARTTLS 587"})`
+                : "—"}
+            </strong>
+          </div>
+          <div className="rounded border border-[var(--ops-line)] p-3 bg-[var(--surface-sunken)]">
+            <span className="block text-xs uppercase text-[var(--text-dim)] font-mono">Auth Identity</span>
+            <strong className="text-sm font-semibold text-[var(--foreground)] font-mono">
+              {smtpStatus?.user ?? "—"}
+            </strong>
+          </div>
+        </div>
+
+        {/* Live Test Probe Form */}
+        <form onSubmit={onSendTestEmail} className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--ops-line)] pt-4">
+          <label htmlFor="ops-smtp-test-email" className="text-xs text-[var(--text-dim)] font-mono">
+            Dispatch Test Probe:
+          </label>
+          <input
+            id="ops-smtp-test-email"
+            aria-label="Recipient email for SMTP test probe"
+            type="email"
+            placeholder={user?.email ?? "recipient@example.com"}
+            value={testEmailInput}
+            onChange={(e) => setTestEmailInput(e.target.value)}
+            className="rounded border border-[var(--ops-line)] bg-[var(--surface-sunken)] px-3 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-cyan)] font-mono flex-1 min-w-[220px]"
+          />
+          <button
+            type="submit"
+            className="ops-btn-primary text-xs"
+            disabled={smtpSending || smtpVerifying || !smtpStatus?.configured}
+          >
+            {smtpSending ? "Sending Probe…" : "Send Test Probe"}
+          </button>
+        </form>
       </section>
 
       <section className="mt-5 min-w-0 max-w-full ops-panel">

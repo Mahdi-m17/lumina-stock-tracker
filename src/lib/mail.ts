@@ -112,6 +112,78 @@ export async function sendMail(message: OutgoingMail): Promise<{ ok: true } | { 
   }
 }
 
+export function getMailStatus() {
+  const resend = Boolean((process.env.RESEND_API_KEY ?? "").trim());
+  const host = (process.env.SMTP_HOST ?? "").trim();
+  const user = (process.env.SMTP_USER ?? "").trim();
+  const pass = Boolean((process.env.SMTP_PASS ?? "").trim());
+  const port = Number(process.env.SMTP_PORT ?? 587);
+  const from = mailFromAddress();
+
+  const smtpConfigured = Boolean(host && user && pass);
+
+  let maskedUser = "";
+  if (user) {
+    const parts = user.split("@");
+    if (parts.length === 2) {
+      maskedUser = `${parts[0].slice(0, 2)}***@${parts[1]}`;
+    } else {
+      maskedUser = `${user.slice(0, 2)}***`;
+    }
+  }
+
+  return {
+    configured: resend || smtpConfigured,
+    transport: resend ? ("resend" as const) : smtpConfigured ? ("smtp" as const) : ("none" as const),
+    host: host || undefined,
+    port: host ? port : undefined,
+    user: maskedUser || undefined,
+    secure: port === 465,
+    from,
+  };
+}
+
+export async function verifySmtpConnection(): Promise<{ ok: boolean; message: string }> {
+  const host = (process.env.SMTP_HOST ?? "").trim();
+  const user = (process.env.SMTP_USER ?? "").trim();
+  const pass = (process.env.SMTP_PASS ?? "").trim();
+  const port = Number(process.env.SMTP_PORT ?? 587);
+
+  if (!host || !user || !pass) {
+    return {
+      ok: false,
+      message: "SMTP is not fully configured. Missing SMTP_HOST, SMTP_USER, or SMTP_PASS.",
+    };
+  }
+
+  try {
+    const mod = await import("nodemailer");
+    const nodemailer =
+      (mod as { default?: typeof import("nodemailer") }).default ?? (mod as typeof import("nodemailer"));
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
+    });
+
+    await transporter.verify();
+    return {
+      ok: true,
+      message: `Successfully verified connection and authentication with SMTP server ${host}:${port}.`,
+    };
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "SMTP handshake failed.";
+    return {
+      ok: false,
+      message: `SMTP verification failed: ${msg}`,
+    };
+  }
+}
+
 export function resetPasswordEmail(opts: { name: string; token: string }) {
   const link = deskUrl(`/reset-password?token=${encodeURIComponent(opts.token)}`);
   const first = opts.name.split(" ")[0] || "there";
