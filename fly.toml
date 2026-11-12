@@ -1,10 +1,12 @@
-# fly.toml app configuration file generated for Lumina
+# fly.toml app configuration file generated for lumina-stock-tracker on 2026-11-12T16:25:05Z
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
 
 app = 'lumina-stock-tracker'
 primary_region = 'iad'
 
 [build]
-
 [http_service]
   internal_port = 3000
   force_https = true
@@ -17,3 +19,4 @@ primary_region = 'iad'
   memory = '512mb'
   cpu_kind = 'shared'
   cpus = 1
+  memory_mb = 512
