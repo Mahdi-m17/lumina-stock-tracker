@@ -11,7 +11,7 @@ import { useTrading } from "@/components/TradingProvider";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { StatusChip } from "@/components/StatusChip";
 import { TipsStrip } from "@/components/TipsStrip";
-import { formatPercent, formatPrice } from "@/lib/format";
+import { formatPercent, formatPrice, formatStockShares } from "@/lib/format";
 import { describeAlert, describeChannels } from "@/lib/stock-status";
 import type { DashboardLayout, DashboardWidgetId, Quote } from "@/lib/types";
 
@@ -33,7 +33,7 @@ const DEFAULT_LAYOUT: DashboardLayout = {
 
 export function DashboardPage() {
   const router = useRouter();
-  const { user, loading, favorites, tracked, alerts, notifications, unreadCount, setInboxOpen, requireAuthPath } =
+  const { user, isStaff, loading, favorites, tracked, alerts, notifications, unreadCount, setInboxOpen, requireAuthPath } =
     useAuth();
   const { account, connectPaperBroker, equity } = useTrading();
   const { recentSymbols } = useWorkspace();
@@ -257,7 +257,7 @@ export function DashboardPage() {
                           <span>
                             <span className="font-bold">{p.symbol}</span>
                             <span className="ml-2 text-xs text-[var(--muted)]">
-                              {p.shares.toFixed(2)} sh
+                              {formatStockShares(p.shares, isStaff)}
                             </span>
                           </span>
                           <span className="text-right">
@@ -300,7 +300,7 @@ export function DashboardPage() {
                             <strong className="text-[var(--ink)]">
                               {o.side.toUpperCase()} {o.symbol}
                             </strong>{" "}
-                            {o.shares} @ {formatPrice(o.price, account.currency)}
+                            {formatStockShares(o.shares, isStaff)} @ {formatPrice(o.price, account.currency)}
                           </li>
                         ))}
                         {account.orders.length === 0 && (

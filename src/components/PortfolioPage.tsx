@@ -5,12 +5,12 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useTrading } from "@/components/TradingProvider";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatStockNumber, formatStockShares } from "@/lib/format";
 import { calculatePortfolioSummary, type PortfolioSummary } from "@/lib/portfolio-service";
 import type { PaperPosition, Quote } from "@/lib/types";
 
 export function PortfolioPage() {
-  const { user } = useAuth();
+  const { user, isStaff } = useAuth();
   const { account, isGuest, buy, sell, resetAccount } = useTrading();
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
   const [, setLoading] = useState(true);
@@ -283,7 +283,7 @@ export function PortfolioPage() {
                             </Link>
                             <p className="text-xs text-[var(--muted)] truncate max-w-[140px]">{q?.name || "Equity"}</p>
                           </td>
-                          <td className="p-3.5 text-right font-semibold tabular-nums">{pos.shares}</td>
+                          <td className="p-3.5 text-right font-semibold tabular-nums">{formatStockNumber(pos.shares, isStaff)}</td>
                           <td className="p-3.5 text-right tabular-nums text-[var(--muted)]">{formatPrice(pos.avgCost)}</td>
                           <td className="p-3.5 text-right tabular-nums font-semibold">{formatPrice(currentPrice)}</td>
                           <td className="p-3.5 text-right tabular-nums font-bold">{formatPrice(value)}</td>
@@ -401,7 +401,7 @@ export function PortfolioPage() {
                             {ord.side}
                           </span>
                         </td>
-                        <td className="p-3 text-right tabular-nums">{ord.shares}</td>
+                        <td className="p-3 text-right tabular-nums">{formatStockNumber(ord.shares, isStaff)}</td>
                         <td className="p-3 text-right tabular-nums">{formatPrice(ord.price)}</td>
                         <td className="p-3 text-right tabular-nums font-semibold">{formatPrice(ord.total)}</td>
                         <td className="p-3 text-right text-xs capitalize text-[var(--muted)]">{ord.status}</td>
@@ -435,7 +435,7 @@ export function PortfolioPage() {
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between text-xs text-[var(--muted)]">
                   <span>Current Holding:</span>
-                  <span className="font-semibold text-[var(--ink)]">{selectedTradePos.shares} shares</span>
+                  <span className="font-semibold text-[var(--ink)]">{formatStockShares(selectedTradePos.shares, isStaff, "shares")}</span>
                 </div>
                 <div className="flex justify-between text-xs text-[var(--muted)]">
                   <span>Market Price:</span>

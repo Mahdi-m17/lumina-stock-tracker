@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useTrading } from "@/components/TradingProvider";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatStockShares } from "@/lib/format";
 import { isStepUpRequired } from "@/lib/step-up";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function PaperTradingPanel({ symbol, price, currency = "USD" }: Props) {
-  const { user } = useAuth();
+  const { user, isStaff } = useAuth();
   const { account, connectPaperBroker, disconnectBroker, buy, sell, resetAccount, positionFor } =
     useTrading();
   const [shares, setShares] = useState("1");
@@ -252,7 +252,7 @@ export function PaperTradingPanel({ symbol, price, currency = "USD" }: Props) {
 
             {pos && (
               <p className="text-sm text-[var(--muted)]">
-                Position: <strong className="text-[var(--ink)]">{pos.shares.toFixed(2)} sh</strong> @
+                Position: <strong className="text-[var(--ink)]">{formatStockShares(pos.shares, isStaff)}</strong> @
                 avg {formatPrice(pos.avgCost, currency)}
               </p>
             )}

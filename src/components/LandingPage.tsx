@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { MARKET_CATALOG } from "@/lib/catalog";
-import { formatPercent, formatPrice } from "@/lib/format";
+import { formatPercent, formatPrice, formatStockCatalogCount } from "@/lib/format";
+import { useAuth } from "@/components/AuthProvider";
 import type { Quote } from "@/lib/types";
 import { SITE_NAME, SITE_STATEMENT } from "@/lib/brand";
 import { SessionBoard } from "@/components/SessionBoard";
@@ -17,6 +18,7 @@ const FEATURES = [
 ];
 
 export function LandingPage() {
+  const { isStaff } = useAuth();
   const [tape, setTape] = useState<Quote[]>([]);
   const [tickerPaused, setTickerPaused] = useState(false);
 
@@ -59,7 +61,7 @@ export function LandingPage() {
               <ul className="mt-4 space-y-3 text-sm">
                 <li className="flex justify-between gap-4 border-b border-[var(--line)] pb-2.5">
                   <span>Catalog</span>
-                  <span className="font-bold">{MARKET_CATALOG.length.toLocaleString()} names</span>
+                  <span className="font-bold">{formatStockCatalogCount(MARKET_CATALOG.length, isStaff)} names</span>
                 </li>
                 <li className="flex justify-between gap-4 border-b border-[var(--line)] pb-2.5">
                   <span>Charts &amp; news</span>

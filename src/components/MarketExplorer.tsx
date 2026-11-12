@@ -9,8 +9,9 @@ import {
   type CatalogItem,
 } from "@/lib/catalog";
 import type { Quote } from "@/lib/types";
-import { formatPercent, formatPrice } from "@/lib/format";
+import { formatPercent, formatPrice, formatStockCatalogCount, formatStockNumber } from "@/lib/format";
 import { CatalogTrackButtons } from "@/components/TrackActions";
+import { useAuth } from "@/components/AuthProvider";
 
 type Props = {
   active?: string;
@@ -21,6 +22,7 @@ type SortMode = "rank" | "name" | "gainers" | "losers" | "active";
 const PAGE_SIZE = 48;
 
 export function MarketExplorer({ active, onSelect }: Props) {
+  const { isStaff } = useAuth();
   const [category, setCategory] = useState<CatalogCategory | "All">("All");
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<SortMode>("rank");
@@ -103,7 +105,7 @@ export function MarketExplorer({ active, onSelect }: Props) {
           <p className="eyebrow">Catalog screener</p>
           <h2 className="brand-display mt-1 text-2xl font-semibold">Find something interesting</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            {MARKET_CATALOG.length} significance-ranked symbols — filter, page, tap to open
+            {formatStockCatalogCount(MARKET_CATALOG.length, isStaff)} significance-ranked symbols — filter, page, tap to open
           </p>
         </div>
         <div className="flex w-full max-w-md flex-col gap-2 sm:items-end">
@@ -148,7 +150,7 @@ export function MarketExplorer({ active, onSelect }: Props) {
           className={`chip ${category === "All" ? "is-active" : ""}`}
           onClick={() => setCategory("All")}
         >
-          All <span className="opacity-65">{MARKET_CATALOG.length}</span>
+          All <span className="opacity-65">{formatStockCatalogCount(MARKET_CATALOG.length, isStaff)}</span>
         </button>
         {CATALOG_CATEGORIES.map((c) => (
           <button
@@ -157,7 +159,7 @@ export function MarketExplorer({ active, onSelect }: Props) {
             className={`chip ${category === c ? "is-active" : ""}`}
             onClick={() => setCategory(c)}
           >
-            {c} <span className="opacity-65">{getByCategory(c).length}</span>
+            {c} <span className="opacity-65">{isStaff ? getByCategory(c).length : formatStockNumber(getByCategory(c).length, false)}</span>
           </button>
         ))}
       </div>
