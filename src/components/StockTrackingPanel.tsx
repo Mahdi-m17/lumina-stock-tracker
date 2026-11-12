@@ -388,8 +388,8 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
                     alertType === "price"
                       ? "Target price"
                       : alertType === "percent"
-                        ? "Percent e.g. 5"
-                        : "Volume e.g. 1000000"
+                        ? "Percent (5.0)"
+                        : "Volume (1000000)"
                   }
                   value={target}
                   onChange={(e) => {
@@ -436,7 +436,7 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
                   id="track-sentiment-target"
                   className="field"
                   inputMode="decimal"
-                  placeholder="Score e.g. 65"
+                  placeholder="Score (0-100)"
                   value={target}
                   onChange={(e) => {
                     setTarget(e.target.value);
@@ -459,7 +459,7 @@ export function StockTrackingPanel({ symbol, quote }: Props) {
                 ref={keywordRef}
                 id="track-keyword"
                 className="field"
-                placeholder="Keyword e.g. earnings, FDA, upgrade"
+                placeholder="earnings, dividend, buyout"
                 value={keyword}
                 onChange={(e) => {
                   setKeyword(e.target.value);

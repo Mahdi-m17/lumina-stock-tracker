@@ -195,6 +195,7 @@ export function SignUpPage() {
                 id="signup-name"
                 className="field mt-1.5"
                 autoComplete="name"
+                placeholder="Full name"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -223,6 +224,7 @@ export function SignUpPage() {
                 autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect="off"
+                placeholder="name@example.com"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -258,6 +260,7 @@ export function SignUpPage() {
                   className="field pr-16"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
+                  placeholder="At least 8 characters"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -302,6 +305,7 @@ export function SignUpPage() {
                 className="field mt-1.5"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
+                placeholder="Confirm password"
                 value={confirm}
                 onChange={(e) => {
                   setConfirm(e.target.value);

@@ -980,7 +980,7 @@ export function OpsConsole() {
             id="ops-smtp-test-email"
             aria-label="Recipient email for SMTP test probe"
             type="email"
-            placeholder={user?.email ?? "recipient@example.com"}
+            placeholder="recipient@example.com"
             value={testEmailInput}
             onChange={(e) => setTestEmailInput(e.target.value)}
             className="rounded border border-[var(--ops-line)] bg-[var(--surface-sunken)] px-3 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-cyan)] font-mono flex-1 min-w-[220px]"

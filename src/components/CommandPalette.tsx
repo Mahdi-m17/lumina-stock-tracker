@@ -244,8 +244,8 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Jump, track, or notify a symbol…"
-            aria-label="Jump, track, or notify a symbol"
+            placeholder="Search symbol, command…"
+            aria-label="Search symbol or command"
             className="w-full border-0 bg-transparent text-base outline-none placeholder:text-[var(--muted-soft)]"
           />
           <span className="kbd" aria-label="Press Escape to close">Esc</span>

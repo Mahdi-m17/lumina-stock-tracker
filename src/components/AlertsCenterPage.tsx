@@ -391,7 +391,7 @@ export function AlertsCenterPage() {
                     type="text"
                     value={symbol}
                     onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-                    placeholder="e.g. NVDA, AAPL"
+                    placeholder="NVDA"
                     className="w-full p-2.5 rounded-lg bg-[var(--field-bg)] border border-[var(--line)] text-sm font-bold uppercase"
                     required
                   />
@@ -420,7 +420,7 @@ export function AlertsCenterPage() {
                       step="any"
                       value={target}
                       onChange={(e) => setTarget(e.target.value)}
-                      placeholder="e.g. 240.00"
+                      placeholder="0.00"
                       className="w-full p-2.5 rounded-lg bg-[var(--field-bg)] border border-[var(--line)] text-sm"
                       required
                     />
@@ -437,7 +437,7 @@ export function AlertsCenterPage() {
                     step="0.5"
                     value={target}
                     onChange={(e) => setTarget(e.target.value)}
-                    placeholder="e.g. 3.0"
+                    placeholder="3.0"
                     className="w-full p-2.5 rounded-lg bg-[var(--field-bg)] border border-[var(--line)] text-sm"
                     required
                   />
@@ -467,7 +467,7 @@ export function AlertsCenterPage() {
                       type="number"
                       value={target}
                       onChange={(e) => setTarget(e.target.value)}
-                      placeholder="e.g. 5 (for 5% drawdown)"
+                      placeholder="5.0"
                       className="w-full p-2.5 rounded-lg bg-[var(--field-bg)] border border-[var(--line)] text-sm"
                       required
                     />

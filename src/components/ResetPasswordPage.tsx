@@ -101,6 +101,7 @@ export function ResetPasswordPage() {
                 className="field pr-16"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
+                placeholder="At least 8 characters"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -145,6 +146,7 @@ export function ResetPasswordPage() {
               className="field mt-1.5"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              placeholder="Confirm password"
               value={confirm}
               onChange={(e) => {
                 setConfirm(e.target.value);

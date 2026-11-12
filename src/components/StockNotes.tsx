@@ -38,7 +38,7 @@ export function StockNotes({ symbol }: Props) {
         className="field mt-4"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="e.g. Watching breakout above 180 · earnings next week…"
+        placeholder="Add trade thesis or notes…"
         aria-label={`Your notes on ${symbol}`}
       />
       <div className="mt-3 flex items-center gap-3">

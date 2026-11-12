@@ -1219,7 +1219,7 @@ export function CheckoutFlow() {
                   id="checkout-promo-code"
                   aria-label="Promotional discount code"
                   type="text"
-                  placeholder="Promo code (try LUMINA10)"
+                  placeholder="Promo code"
                   value={promoCode}
                   onChange={(e) => {
                     setPromoCode(e.target.value);

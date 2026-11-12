@@ -1078,7 +1078,7 @@ export function AccountSecurity() {
                   id="account-delete-pw"
                   type="password"
                   className="field mt-1.5"
-                  placeholder="Enter current password"
+                  placeholder="Current password"
                   value={deletePw}
                   onChange={(e) => {
                     setDeletePw(e.target.value);

@@ -73,6 +73,7 @@ export function ForgotPasswordPage() {
               className="field mt-1.5"
               type="email"
               autoComplete="email"
+              placeholder="name@example.com"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);

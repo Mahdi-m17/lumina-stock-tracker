@@ -137,7 +137,7 @@ export function UserFeedbackModal({ isOpen, onClose }: Props) {
                 id="feedback-message"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="What can we do to make Lumina better for your trading or investing?"
+                placeholder="Your feedback, suggestions, or bug reports…"
                 rows={3}
                 className="w-full p-2.5 rounded-lg bg-[var(--field-bg)] border border-[var(--line)] text-sm"
                 required

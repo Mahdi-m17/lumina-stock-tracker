@@ -74,7 +74,7 @@ export function SearchBar({ onSelect, initial = "" }: Props) {
               setOpen(false);
             }
           }}
-          placeholder="Try Apple, Tesla, Bitcoin…"
+          placeholder="Search symbol, company, crypto…"
           aria-autocomplete="list"
           aria-expanded={open && results.length > 0}
           aria-controls="symbol-search-results"

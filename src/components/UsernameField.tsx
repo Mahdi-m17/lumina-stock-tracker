@@ -102,7 +102,7 @@ export function UsernameField({
         onChange={(e) => onChange(e.target.value.toLowerCase())}
         minLength={3}
         maxLength={24}
-        placeholder="e.g. mahdi"
+        placeholder="username"
         required={required}
         aria-invalid={isInvalid}
         aria-describedby="username-help"

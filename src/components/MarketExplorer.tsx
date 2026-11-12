@@ -114,7 +114,7 @@ export function MarketExplorer({ active, onSelect }: Props) {
             id="catalog-filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter catalog…"
+            placeholder="Filter symbols…"
             aria-label="Filter catalog symbols"
             className="field"
           />
