@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces, IBM_Plex_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { WorkspaceProvider } from "@/components/WorkspaceProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -10,26 +9,6 @@ import { NotificationCenter } from "@/components/NotificationCenter";
 import { CookieConsentProvider } from "@/components/CookieConsentProvider";
 import { COPYRIGHT_NOTICE, SITE_NAME, SITE_STATEMENT, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
-
-const display = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
-
-const body = Figtree({
-  subsets: ["latin"],
-  variable: "--font-body",
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const ops = IBM_Plex_Mono({
-  subsets: ["latin"],
-  variable: "--font-ops",
-  weight: ["400", "500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} — ${SITE_TAGLINE.replace(/\.$/, "")}`,
@@ -54,7 +33,7 @@ const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("lumina-them
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${display.variable} ${body.variable} ${ops.variable} antialiased`}>
+      <body className="antialiased">
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <ThemeProvider>
           <AuthProvider>

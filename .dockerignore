@@ -11,6 +11,7 @@ data/
 scripts/
 src/__tests__/
 *.sqlite*
+*.zip
 .idea
 .vscode
 .DS_Store

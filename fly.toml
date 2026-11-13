@@ -5,6 +5,27 @@ primary_region = 'iad'
 
 [build]
 
+[build.args]
+  NEXT_PUBLIC_SITE_OWNER_EMAIL = 'mahdimhd707@gmail.com'
+  NEXT_PUBLIC_SITE_URL = 'https://lumina-stock-tracker.fly.dev'
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID = '677942049902-m8s1n7bhaphr07mr9gbh3qhvkt3egud2.apps.googleusercontent.com'
+
+[env]
+  PORT = '3000'
+  HOSTNAME = '0.0.0.0'
+  NODE_ENV = 'production'
+  NEXT_PUBLIC_SITE_OWNER_EMAIL = 'mahdimhd707@gmail.com'
+  NEXT_PUBLIC_SITE_URL = 'https://lumina-stock-tracker.fly.dev'
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID = '677942049902-m8s1n7bhaphr07mr9gbh3qhvkt3egud2.apps.googleusercontent.com'
+  GOOGLE_CLIENT_ID = '677942049902-m8s1n7bhaphr07mr9gbh3qhvkt3egud2.apps.googleusercontent.com'
+  ALLOW_DEMO_GOOGLE_AUTH = 'true'
+  LUMINA_DATA_DIR = '/app/data'
+
+[mounts]
+  source = 'lumina_data'
+  destination = '/app/data'
+  initial_size = '1gb'
+
 [http_service]
   internal_port = 3000
   force_https = true

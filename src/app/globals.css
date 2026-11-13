@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 /* Accessibility — Distinct focus styles for keyboard navigation (WCAG 2.4.7 / 2.4.11) */
@@ -46,6 +47,11 @@ textarea:focus-visible,
 
 
 :root {
+  /* Font families */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-ops: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
   /* Lumina — sage stone, peacock teal, saffron, dusty rose */
   --header-h: 4rem;
   --ink: #161c1b;
