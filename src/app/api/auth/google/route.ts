@@ -153,8 +153,16 @@ export async function POST(request: NextRequest) {
     });
 
     if (created) {
-      const letter = welcomeEmail({ name: user.name, username: user.username });
-      void sendMail({ to: user.email, ...letter });
+      const origin = request.nextUrl.origin;
+      const letter = welcomeEmail({ name: user.name, username: user.username, origin });
+      try {
+        await Promise.race([
+          sendMail({ to: user.email, origin, ...letter }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Email dispatch timeout")), 4000)),
+        ]);
+      } catch (err) {
+        console.warn("[GoogleAuth] Welcome email dispatch issue:", err);
+      }
     }
 
     const response = NextResponse.json(

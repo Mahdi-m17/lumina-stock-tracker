@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError } from "@/lib/api";
 import { sessionUser } from "@/lib/session";
 import { canAccessFoundry } from "@/lib/site-owner";
-import { getMailStatus, verifySmtpConnection, sendMail, wrapEmailHtml } from "@/lib/mail";
+import {
+  getMailStatus,
+  verifySmtpConnection,
+  sendMail,
+  wrapEmailHtml,
+  getDeliverabilityDiagnostics,
+  getRecentEmailLogs,
+} from "@/lib/mail";
 import { logAccessFailure, logAdminActivity } from "@/lib/audit-logger";
 
 export async function GET(request: NextRequest) {
@@ -23,7 +30,12 @@ export async function GET(request: NextRequest) {
   }
 
   const status = getMailStatus();
-  return NextResponse.json(status, { headers: { "Cache-Control": "no-store" } });
+  const diagnostics = getDeliverabilityDiagnostics();
+  const logs = await getRecentEmailLogs(15);
+  return NextResponse.json(
+    { ...status, diagnostics, logs },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -44,11 +56,16 @@ export async function POST(request: NextRequest) {
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    action?: "verify" | "send_test";
+    action?: "verify" | "send_test" | "diagnostics";
     targetEmail?: string;
   };
 
   const action = body.action || "verify";
+
+  if (action === "diagnostics") {
+    const diagnostics = getDeliverabilityDiagnostics();
+    return NextResponse.json({ ok: true, diagnostics });
+  }
 
   if (action === "verify") {
     const result = await verifySmtpConnection();

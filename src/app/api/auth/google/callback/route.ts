@@ -127,8 +127,15 @@ export async function GET(request: NextRequest) {
     });
 
     if (created) {
-      const letter = welcomeEmail({ name: user.name, username: user.username });
-      void sendMail({ to: user.email, ...letter });
+      const letter = welcomeEmail({ name: user.name, username: user.username, origin });
+      try {
+        await Promise.race([
+          sendMail({ to: user.email, origin, ...letter }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Email dispatch timeout")), 4000)),
+        ]);
+      } catch (err) {
+        console.warn("[GoogleAuthCallback] Welcome email dispatch issue:", err);
+      }
     }
 
     // Clear state cookie and set session cookie

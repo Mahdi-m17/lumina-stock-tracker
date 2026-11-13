@@ -18,17 +18,27 @@ export async function POST(request: NextRequest) {
     return jsonError("Please enter a valid email address.", 400);
   }
 
+  const origin = request.nextUrl.origin;
+
   if (!mailConfigured()) {
+    // In unconfigured environments (e.g. initial setup, dev, offline test),
+    // generate the token so administrators or users are not locked out.
+    const created = await createResetToken(email);
     return NextResponse.json(
-      { mailed: false, error: "Email is not configured on this Lumina server yet." },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
+      {
+        mailed: false,
+        unconfigured: true,
+        token: created?.token,
+        error: "Email is not configured on this Lumina server yet.",
+      },
+      { status: created ? 200 : 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 
   const created = await createResetToken(email);
   if (created) {
-    const letter = resetPasswordEmail({ name: created.user.name, token: created.token });
-    const sent = await sendMail({ to: created.user.email, ...letter });
+    const letter = resetPasswordEmail({ name: created.user.name, token: created.token, origin });
+    const sent = await sendMail({ to: created.user.email, origin, ...letter });
     if (!sent.ok) {
       return NextResponse.json(
         { mailed: false, error: sent.error },

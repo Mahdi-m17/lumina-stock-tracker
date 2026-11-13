@@ -1036,7 +1036,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const requestPasswordReset = useCallback(async (email: string) => {
     const cleanEmail = email.trim().toLowerCase();
     if (!isValidEmail(cleanEmail)) return { error: "Please enter a valid email address." };
-    const remote = await apiJson<{ mailed?: boolean; error?: string }>("/api/auth/forgot", {
+    const remote = await apiJson<{ mailed?: boolean; error?: string; token?: string }>("/api/auth/forgot", {
       method: "POST",
       body: JSON.stringify({ email: cleanEmail }),
     });
@@ -1044,6 +1044,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const idx = users.findIndex((u) => u.email === cleanEmail);
     if (remote.ok && remote.data.mailed) {
       return { error: null, mailed: true };
+    }
+    if (remote.ok && remote.data.token) {
+      return { error: null, token: remote.data.token, mailed: false };
     }
     if (idx < 0) {
       return {

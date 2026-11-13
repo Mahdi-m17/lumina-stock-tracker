@@ -110,6 +110,24 @@ type BackupTelemetry = {
   } | null;
 };
 
+type SmtpDiagnostic = {
+  name: string;
+  status: "pass" | "warn" | "fail";
+  message: string;
+};
+
+type EmailLogEntry = {
+  id: string;
+  timestamp: string;
+  status: "sent" | "failed";
+  to: string;
+  subject: string;
+  transport: string;
+  error?: string;
+  messageId?: string;
+  durationMs?: number;
+};
+
 type SmtpStatus = {
   configured: boolean;
   transport: "smtp" | "resend" | "none";
@@ -118,6 +136,8 @@ type SmtpStatus = {
   user?: string;
   secure?: boolean;
   from: string;
+  diagnostics?: SmtpDiagnostic[];
+  logs?: EmailLogEntry[];
 };
 
 export function OpsConsole() {
@@ -993,6 +1013,104 @@ export function OpsConsole() {
             {smtpSending ? "Sending Probe…" : "Send Test Probe"}
           </button>
         </form>
+
+        {/* Deliverability Health Diagnostics */}
+        {smtpStatus?.diagnostics && smtpStatus.diagnostics.length > 0 && (
+          <div className="mt-4 border-t border-[var(--ops-line)] pt-3">
+            <span className="block text-xs uppercase text-[var(--text-dim)] font-mono mb-2">
+              Deliverability Health Checks:
+            </span>
+            <div className="space-y-1.5">
+              {smtpStatus.diagnostics.map((diag, i) => (
+                <div
+                  key={i}
+                  className={`flex items-start gap-2 rounded px-2.5 py-1.5 text-xs font-mono border ${
+                    diag.status === "pass"
+                      ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-400"
+                      : diag.status === "warn"
+                        ? "border-amber-500/20 bg-amber-500/5 text-amber-300"
+                        : "border-rose-500/20 bg-rose-500/5 text-rose-300"
+                  }`}
+                >
+                  <span className="font-bold">
+                    {diag.status === "pass" ? "✓" : diag.status === "warn" ? "⚠" : "✖"}
+                  </span>
+                  <div>
+                    <strong className="mr-1.5 font-semibold">{diag.name}:</strong>
+                    <span>{diag.message}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Outbound Email Activity Logs */}
+        <div className="mt-4 border-t border-[var(--ops-line)] pt-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs uppercase text-[var(--text-dim)] font-mono">
+              Recent Outbound Delivery Logs:
+            </span>
+            <span className="text-[10px] text-[var(--text-dim)] font-mono">
+              {smtpStatus?.logs?.length ?? 0} dispatched entries
+            </span>
+          </div>
+
+          {smtpStatus?.logs && smtpStatus.logs.length > 0 ? (
+            <div className="overflow-x-auto rounded border border-[var(--ops-line)]">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-[var(--surface-sunken)] border-b border-[var(--ops-line)] text-[var(--text-dim)]">
+                  <tr>
+                    <th className="p-2">Timestamp</th>
+                    <th className="p-2">Recipient</th>
+                    <th className="p-2">Subject</th>
+                    <th className="p-2">Status</th>
+                    <th className="p-2">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--ops-line)]">
+                  {smtpStatus.logs.map((log) => (
+                    <tr key={log.id} className="hover:bg-white/[0.02]">
+                      <td className="p-2 whitespace-nowrap text-[var(--text-dim)]">
+                        {new Date(log.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                      </td>
+                      <td className="p-2 whitespace-nowrap font-medium text-[var(--foreground)]">
+                        {log.to}
+                      </td>
+                      <td className="p-2 truncate max-w-[200px]" title={log.subject}>
+                        {log.subject}
+                      </td>
+                      <td className="p-2 whitespace-nowrap">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                            log.status === "sent"
+                              ? "bg-emerald-500/15 text-emerald-400"
+                              : "bg-rose-500/15 text-rose-400"
+                          }`}
+                        >
+                          {log.status === "sent" ? "SENT" : "FAILED"}
+                        </span>
+                      </td>
+                      <td className="p-2 text-[11px] text-[var(--text-dim)] max-w-[240px] truncate" title={log.error || log.messageId || "Delivered"}>
+                        {log.error ? (
+                          <span className="text-rose-400">{log.error}</span>
+                        ) : log.durationMs ? (
+                          <span>Delivered ({log.durationMs}ms via {log.transport})</span>
+                        ) : (
+                          <span>Delivered</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--text-dim)] italic font-mono py-1">
+              No recent email dispatch logs recorded yet. Run a Test Probe above to verify deliverability.
+            </p>
+          )}
+        </div>
       </section>
 
       <section className="mt-5 min-w-0 max-w-full ops-panel">

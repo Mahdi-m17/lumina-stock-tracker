@@ -72,8 +72,23 @@ export async function POST(request: NextRequest) {
     details: { username: result.user.username, role: result.user.role },
   });
 
-  const letter = welcomeEmail({ name: result.user.name, username: result.user.username });
-  void sendMail({ to: result.user.email, ...letter });
+  const origin = request.nextUrl.origin;
+  const letter = welcomeEmail({
+    name: result.user.name,
+    username: result.user.username,
+    origin,
+  });
+
+  // Await sending with a 4s timeout so serverless platforms (Netlify/Vercel) do not kill
+  // the execution context before SMTP finishes, while ensuring registration never hangs.
+  try {
+    await Promise.race([
+      sendMail({ to: result.user.email, origin, ...letter }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Email dispatch timeout")), 4000)),
+    ]);
+  } catch (err) {
+    console.warn("[Register] Welcome email non-blocking dispatch issue:", err);
+  }
 
   const response = NextResponse.json(
     { user: toPublic(result.user), sid: encodeSessionCookie(result.user.id, result.sessionToken) },
