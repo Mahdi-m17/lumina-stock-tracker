@@ -12,9 +12,9 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy": [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com https://www.gstatic.com",
-    "style-src 'self' 'unsafe-inline' https://accounts.google.com https://www.gstatic.com",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com https://www.gstatic.com https://fonts.googleapis.com",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://lh3.googleusercontent.com https://www.gstatic.com",
-    "font-src 'self' data:",
+    "font-src 'self' data: https://fonts.gstatic.com",
     "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com",
     "frame-src https://accounts.google.com https://www.google.com",
     "frame-ancestors 'none'",
