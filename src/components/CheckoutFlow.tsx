@@ -19,7 +19,6 @@ import {
   type ShippingMethod,
 } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
-import { FollowHeading } from "@/components/FollowHeading";
 
 type CheckoutStep = 1 | 2 | 3 | 4; // 1: Shipping, 2: Payment, 3: Review, 4: Order Confirmed
 
@@ -269,7 +268,7 @@ export function CheckoutFlow() {
 
         <div className="space-y-2">
           <p className="eyebrow">Order Placed Successfully</p>
-          <FollowHeading className="brand-display text-3xl font-bold">Thank you for your order!</FollowHeading>
+          <h1 className="brand-display text-3xl font-bold">Thank you for your order!</h1>
           <p className="text-sm text-[var(--muted)]">
             A confirmation receipt and order details have been dispatched to <strong>{email}</strong>.
           </p>

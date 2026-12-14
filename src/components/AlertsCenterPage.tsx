@@ -6,7 +6,6 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { describeAlert } from "@/lib/stock-status";
 import type { AlertChannel, AlertType, PriceAlert } from "@/lib/types";
-import { FollowHeading } from "@/components/FollowHeading";
 
 export function AlertsCenterPage() {
   const { alerts, addAlert, removeAlert, notifications, prefs, updatePrefs, mailReady } = useAuth();
@@ -87,9 +86,9 @@ export function AlertsCenterPage() {
               <span>/</span>
               <span className="text-[var(--ink)]">Alerts Center</span>
             </div>
-            <FollowHeading className="text-2xl sm:text-3xl font-bold text-[var(--ink)] mt-1">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] mt-1">
               Smart Alerts Center
-            </FollowHeading>
+            </h1>
             <p className="text-xs sm:text-sm text-[var(--muted)]">
               Automated watchers for breakout prices, volatility spikes, and portfolio drawdowns.
             </p>

@@ -12,7 +12,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { formatPercent, formatPrice } from "@/lib/format";
 import type { Quote } from "@/lib/types";
-import { FollowHeading } from "@/components/FollowHeading";
 
 export function MarketsPage() {
   const router = useRouter();
@@ -36,9 +35,9 @@ export function MarketsPage() {
       <div className="page-shell py-5 sm:py-7">
         <section className="panel p-5 sm:p-6">
           <p className="eyebrow">Markets</p>
-          <FollowHeading className="brand-display mt-2 text-[1.75rem] font-semibold leading-[1.15] sm:text-3xl">
+          <h1 className="brand-display mt-2 text-[1.75rem] font-semibold leading-[1.15] sm:text-3xl">
             Scan, sort, and open a chart
-          </FollowHeading>
+          </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--muted)] sm:text-base">
             Search tickers, then jump into history, forecasts, and news.
           </p>

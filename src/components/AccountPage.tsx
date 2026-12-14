@@ -15,7 +15,6 @@ import { formatPercent, formatPrice } from "@/lib/format";
 import { buildAlertMailto, destinationEmail, emailDraftHint, openMailto } from "@/lib/notify";
 import { breadthSentence, describeAlert, describeChannels, describeStockStatus } from "@/lib/stock-status";
 import type { Quote } from "@/lib/types";
-import { FollowHeading } from "@/components/FollowHeading";
 
 export function AccountPage() {
   const router = useRouter();
@@ -155,7 +154,7 @@ export function AccountPage() {
               </div>
               <div className="min-w-0">
                 <p className="eyebrow">Profile</p>
-                <FollowHeading className="brand-display mt-1 text-2xl font-semibold sm:text-3xl">Hi, {user.name}</FollowHeading>
+                <h1 className="brand-display mt-1 text-2xl font-semibold sm:text-3xl">Hi, {user.name}</h1>
                 <p className="mt-1 text-sm font-bold text-[var(--brand-deep)]">@{user.username}</p>
                 <p className="mt-0.5 truncate text-sm text-[var(--muted)]">{user.email}</p>
               </div>

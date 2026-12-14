@@ -26,7 +26,6 @@ import { describeStockStatus } from "@/lib/stock-status";
 import { relatedSymbols } from "@/lib/peers";
 import { isValidSymbol } from "@/lib/security";
 import type { Candle, NewsItem, PredictionResult, Quote } from "@/lib/types";
-import { FollowHeading } from "@/components/FollowHeading";
 
 type Props = {
   symbol: string;
@@ -131,7 +130,7 @@ export function StockDetailPage({ symbol }: Props) {
           <div className="panel mt-6 p-10 text-[var(--muted)]">Loading {sym}…</div>
         ) : error || !quote ? (
           <div className="panel mt-6 p-10">
-            <FollowHeading className="brand-display text-3xl font-semibold">Symbol unavailable</FollowHeading>
+            <h1 className="brand-display text-3xl font-semibold">Symbol unavailable</h1>
             <p className="mt-2 text-[var(--muted)]">{error || "No data found."}</p>
             <button type="button" className="btn-primary mt-6" onClick={() => router.push("/markets")}>
               Back to markets
@@ -143,9 +142,9 @@ export function StockDetailPage({ symbol }: Props) {
               <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="eyebrow">{quote.exchange || "Market"}</p>
-                  <FollowHeading className="brand-display mt-1 text-3xl font-semibold sm:text-4xl sm:text-5xl">
+                  <h1 className="brand-display mt-1 text-3xl font-semibold sm:text-4xl sm:text-5xl">
                     {quote.symbol}
-                  </FollowHeading>
+                  </h1>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <p className="max-w-2xl text-[var(--muted)]">{quote.name}</p>
                     <StatusChip quote={quote} />

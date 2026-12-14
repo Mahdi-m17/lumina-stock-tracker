@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { MIN_PASSWORD_LENGTH, passwordStrength, useAuth } from "@/components/AuthProvider";
 import { AuthStage } from "@/components/AuthDesk";
-import { FollowHeading } from "@/components/FollowHeading";
 
 export function ResetPasswordPage() {
   const { resetPassword } = useAuth();
@@ -86,7 +85,7 @@ export function ResetPasswordPage() {
         <form onSubmit={onSubmit} noValidate className="panel auth-panel space-y-5 p-6 sm:p-8">
           <div>
             <p className="eyebrow">Account recovery</p>
-            <FollowHeading className="brand-display mt-2 text-3xl font-semibold">Choose a new password</FollowHeading>
+            <h1 className="brand-display mt-2 text-3xl font-semibold">Choose a new password</h1>
             <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
               Pick something memorable and at least {MIN_PASSWORD_LENGTH} characters long.
             </p>

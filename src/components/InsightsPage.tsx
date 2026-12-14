@@ -6,7 +6,6 @@ import { AppShell } from "@/components/AppShell";
 import { MarketPulse } from "@/components/MarketPulse";
 import { formatPrice } from "@/lib/format";
 import type { NewsItem, Quote } from "@/lib/types";
-import { FollowHeading } from "@/components/FollowHeading";
 
 type ModelSignal = {
   symbol: string;
@@ -100,9 +99,9 @@ export function InsightsPage() {
             <span>/</span>
             <span className="text-[var(--ink)]">Market Insights</span>
           </div>
-          <FollowHeading className="text-2xl sm:text-3xl font-bold text-[var(--ink)] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] mt-1">
             Algorithmic Market Intelligence
-          </FollowHeading>
+          </h1>
           <p className="text-xs sm:text-sm text-[var(--muted)]">
             Consensus signals, LSTM-Transformer forecasts, and sentiment radar.
           </p>

@@ -9,9 +9,6 @@ import { useAuth } from "@/components/AuthProvider";
 import type { Quote } from "@/lib/types";
 import { SITE_NAME, SITE_STATEMENT } from "@/lib/brand";
 import { SessionBoard } from "@/components/SessionBoard";
-import { SilkHero } from "@/components/SilkHero";
-import { FollowHeading } from "@/components/FollowHeading";
-import { BookFlip } from "@/components/BookFlip";
 
 const FEATURES = [
   { title: "Live catalog", body: "Scan 1,500+ names, sort movers, and open a full chart without an account." },
@@ -34,17 +31,16 @@ export function LandingPage() {
 
   return (
     <AppShell>
-      <BookFlip className="page-shell py-5 sm:py-8">
-        <div key="intro">
-        <SilkHero className="hero-shell">
+      <div className="page-shell py-5 sm:py-8">
+        <section className="hero-shell">
           <div className="relative z-10 grid min-w-0 gap-6 px-5 py-7 sm:gap-8 sm:px-8 sm:py-9 lg:grid-cols-[minmax(0,1.15fr)_minmax(240px,0.85fr)] lg:items-center lg:px-10 lg:py-11">
             <div>
               <p className="eyebrow">{SITE_NAME}</p>
-              <FollowHeading className="brand-display mt-3 text-[clamp(2.1rem,7vw,3.8rem)] font-semibold leading-[1.02]">
+              <h1 className="brand-display mt-3 text-[clamp(2.1rem,7vw,3.8rem)] font-semibold leading-[1.02]">
                 Markets,
                 <br />
                 in a clearer light.
-              </FollowHeading>
+              </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
                 {SITE_STATEMENT}
               </p>
@@ -78,7 +74,7 @@ export function LandingPage() {
               </ul>
             </div>
           </div>
-        </SilkHero>
+        </section>
 
         {tape.length > 0 && (
           <div className="ticker-bar mt-5 w-full min-w-0 overflow-hidden rounded-2xl">
@@ -121,14 +117,9 @@ export function LandingPage() {
             </div>
           </div>
         )}
-        </div>
 
-        {tape.length > 0 ? (
-          <div key="board">
-            <SessionBoard quotes={tape} title="Leaders now" />
-          </div>
-        ) : null}
-        <div key="why">
+        <div className="desk-stack mt-5">
+          <SessionBoard quotes={tape} title="Leaders now" />
           <section>
             <p className="eyebrow">Why {SITE_NAME}</p>
             <h2 className="brand-display mt-2 text-2xl font-semibold sm:text-3xl">Built to be easy to read.</h2>
@@ -141,8 +132,6 @@ export function LandingPage() {
               ))}
             </div>
           </section>
-        </div>
-        <div key="cta">
           <section className="panel p-5 sm:p-7">
             <p className="eyebrow">Your own desk</p>
             <h2 className="brand-display mt-1 text-xl font-semibold sm:text-2xl">
@@ -156,7 +145,7 @@ export function LandingPage() {
             </Link>
           </section>
         </div>
-      </BookFlip>
+      </div>
     </AppShell>
   );
 }

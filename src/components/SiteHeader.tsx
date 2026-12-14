@@ -7,7 +7,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { SiteBreadcrumbs } from "@/components/SiteBreadcrumbs";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { useTheme } from "@/components/ThemeProvider";
-import { useFlashlight } from "@/components/Flashlight";
 import { LuminaMark } from "@/components/LuminaMark";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/brand";
 import { isAuthPath } from "@/lib/security";
@@ -17,7 +16,6 @@ export function SiteHeader() {
   const { user, loading, signOut, unreadCount, setInboxOpen, isOwner, isStaff } = useAuth();
   const { setCommandOpen } = useWorkspace();
   const { theme, toggleTheme } = useTheme();
-  const [flashlightOn, setFlashlightOn] = useFlashlight();
   const [menuOpen, setMenuOpen] = useState(false);
   const barRef = useRef<HTMLElement>(null);
   const foundryActive = pathname === "/ops" || (isOwner && pathname === "/");
@@ -120,21 +118,6 @@ export function SiteHeader() {
               title={theme === "dark" ? "Switch to light" : "Switch to dark"}
             >
               {theme === "dark" ? "Light" : "Dark"}
-            </button>
-            <button
-              type="button"
-              className="btn-ghost inline-flex items-center gap-1.5"
-              onClick={() => setFlashlightOn(!flashlightOn)}
-              aria-label="Toggle flashlight mode"
-              aria-pressed={flashlightOn}
-              title={flashlightOn ? "Turn the lights back on" : "Flashlight mode: the page goes dark, your cursor is the light"}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
-                <path d="M6 6h12" />
-                <path d="M12 12v2" />
-              </svg>
-              <span className="hidden sm:inline">Flashlight</span>
             </button>
             {!authOnly && (
               <button

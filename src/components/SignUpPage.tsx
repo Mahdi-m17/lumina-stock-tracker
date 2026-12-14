@@ -10,7 +10,6 @@ import { AuthStage } from "@/components/AuthDesk";
 import { UsernameField } from "@/components/UsernameField";
 import { safeInternalPath } from "@/lib/security";
 import { usernamePolicyError } from "@/lib/username";
-import { FollowHeading } from "@/components/FollowHeading";
 
 export function SignUpPage() {
   const { signUp, user, loading } = useAuth();
@@ -144,7 +143,7 @@ export function SignUpPage() {
         <div className="panel auth-panel space-y-5 p-6 sm:p-8">
           <div>
             <p className="eyebrow">Join Lumina</p>
-            <FollowHeading className="brand-display mt-2 text-3xl font-semibold sm:text-[2.15rem]">Create your account</FollowHeading>
+            <h1 className="brand-display mt-2 text-3xl font-semibold sm:text-[2.15rem]">Create your account</h1>
             <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
               Pick a username. Watchlists and mail stay on this install so you can sign in again later.
             </p>

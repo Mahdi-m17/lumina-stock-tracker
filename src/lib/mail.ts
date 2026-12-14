@@ -225,7 +225,9 @@ async function sendViaResend(message: OutgoingMail, apiKey: string): Promise<str
 }
 
 async function sendViaSmtp(message: OutgoingMail): Promise<string | undefined> {
-  const nodemailer = (await import("nodemailer")).default;
+  const mod = await import("nodemailer");
+  const nodemailer =
+    (mod as { default?: typeof import("nodemailer") }).default ?? (mod as typeof import("nodemailer"));
 
   const port = Number(process.env.SMTP_PORT ?? 587);
   const secure =
@@ -407,7 +409,9 @@ export async function verifySmtpConnection(): Promise<{ ok: boolean; message: st
   }
 
   try {
-    const nodemailer = (await import("nodemailer")).default;
+    const mod = await import("nodemailer");
+    const nodemailer =
+      (mod as { default?: typeof import("nodemailer") }).default ?? (mod as typeof import("nodemailer"));
 
     const transportConfig: Record<string, unknown> = {
       auth: { user, pass },
