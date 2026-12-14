@@ -8,6 +8,7 @@ import { getRememberedEmail, useAuth } from "@/components/AuthProvider";
 import { AuthDivider, GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { AuthStage } from "@/components/AuthDesk";
 import { safeInternalPath } from "@/lib/security";
+import { FollowHeading } from "@/components/FollowHeading";
 
 interface CaptchaChallenge {
   token: string;
@@ -306,9 +307,9 @@ export function SignInPage() {
         <div className="panel auth-panel space-y-5 p-6 sm:p-8">
           <div>
             <p className="eyebrow">{mfaRequired ? "Security Verification" : "Welcome back"}</p>
-            <h1 className="brand-display mt-2 text-3xl font-semibold sm:text-[2.15rem]">
+            <FollowHeading className="brand-display mt-2 text-3xl font-semibold sm:text-[2.15rem]">
               {mfaRequired ? "Two-Factor Verification" : "Sign in"}
-            </h1>
+            </FollowHeading>
             <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
               {mfaRequired
                 ? showSmsFallback

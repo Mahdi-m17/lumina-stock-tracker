@@ -6,6 +6,9 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { searchCatalog, MARKET_CATALOG } from "@/lib/catalog";
 import { COPYRIGHT_NOTICE } from "@/lib/brand";
+import { getFlashlight, setFlashlight } from "@/lib/flashlight";
+import { getSunsetEnabled, setSunsetEnabled } from "@/lib/sunset";
+import { getGlassEnabled, setGlassEnabled } from "@/lib/liquid-glass";
 
 type PaletteItem = {
   id: string;
@@ -154,6 +157,24 @@ export function CommandPalette() {
 
     return [
       ...recent,
+      {
+        id: "toggle-flashlight",
+        label: "Toggle flashlight mode",
+        hint: "The page goes dark, your cursor is the light",
+        run: () => setFlashlight(!getFlashlight()),
+      },
+      {
+        id: "toggle-sunset",
+        label: "Toggle sunset scroll",
+        hint: "Scrolling sets the sun and turns the page to night",
+        run: () => setSunsetEnabled(!getSunsetEnabled()),
+      },
+      {
+        id: "toggle-glass",
+        label: "Toggle liquid glass menu",
+        hint: "The header bends whatever scrolls under it",
+        run: () => setGlassEnabled(!getGlassEnabled()),
+      },
       ...quickLinks.map((l) => ({
         id: `link-${l.href}`,
         label: l.label,

@@ -16,10 +16,25 @@ type ThemeValue = {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
+  /** Show a theme without saving it (null = go back to the saved / system theme). Used by the sunset scroll. */
+  previewTheme: (mode: ThemeMode | null) => void;
 };
 
 const THEME_KEY = "lumina-theme-v1";
 const ThemeContext = createContext<ThemeValue | null>(null);
+
+/** The theme the person actually chose (or the system preference when they never chose). */
+export function readSavedTheme(): ThemeMode {
+  if (typeof window === "undefined") return "light";
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(THEME_KEY);
+  } catch {
+    /* storage blocked */
+  }
+  if (saved === "dark" || saved === "light") return saved;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
 
 function applyTheme(mode: ThemeMode) {
   if (typeof document === "undefined") return;
@@ -52,7 +67,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTheme(theme === "dark" ? "light" : "dark");
   }, [setTheme, theme]);
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const previewTheme = useCallback((mode: ThemeMode | null) => {
+    const next = mode ?? readSavedTheme();
+    setThemeState(next);
+    applyTheme(next);
+  }, []);
+
+  const value = useMemo(
+    () => ({ theme, setTheme, toggleTheme, previewTheme }),
+    [theme, setTheme, toggleTheme, previewTheme],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
