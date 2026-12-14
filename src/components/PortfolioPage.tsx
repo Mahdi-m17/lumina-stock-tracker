@@ -8,6 +8,7 @@ import { useTrading } from "@/components/TradingProvider";
 import { formatPrice, formatStockNumber, formatStockShares } from "@/lib/format";
 import { calculatePortfolioSummary, type PortfolioSummary } from "@/lib/portfolio-service";
 import type { PaperPosition, Quote } from "@/lib/types";
+import { FollowHeading } from "@/components/FollowHeading";
 
 export function PortfolioPage() {
   const { user, isStaff } = useAuth();
@@ -120,9 +121,9 @@ export function PortfolioPage() {
               <span>/</span>
               <span className="text-[var(--ink)]">Portfolio Desk</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] mt-1">
+            <FollowHeading className="text-2xl sm:text-3xl font-bold text-[var(--ink)] mt-1">
               Simulated Portfolio
-            </h1>
+            </FollowHeading>
             <p className="text-xs sm:text-sm text-[var(--muted)]">
               {isGuest ? "Guest Trading Account (Stored locally in browser)" : `Synced to Cloud Account (${user?.email})`}
             </p>

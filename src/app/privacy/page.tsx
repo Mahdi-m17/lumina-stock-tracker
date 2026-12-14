@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { FollowHeading } from "@/components/FollowHeading";
 
 export const metadata = {
   title: "Privacy Policy & GDPR/CCPA Compliance | Lumina",
@@ -12,7 +13,7 @@ export default function PrivacyPage() {
       <main className="page-shell max-w-4xl py-10 sm:py-14">
         <header className="mb-10">
           <p className="eyebrow text-xs font-bold uppercase tracking-wider text-[var(--brand-deep)]">Data Governance</p>
-          <h1 className="brand-display mt-2 text-3xl font-bold sm:text-4xl">Privacy & Compliance Policy</h1>
+          <FollowHeading className="brand-display mt-2 text-3xl font-bold sm:text-4xl">Privacy & Compliance Policy</FollowHeading>
           <p className="mt-2 text-sm text-[var(--muted)]">
             Effective Date: November 6, 2026 · Compliant with GDPR (EU 2016/679) & CCPA / CPRA
           </p>

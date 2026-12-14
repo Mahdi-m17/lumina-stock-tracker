@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { AuthStage } from "@/components/AuthDesk";
+import { FollowHeading } from "@/components/FollowHeading";
 
 export function ForgotPasswordPage() {
   const { requestPasswordReset } = useAuth();
@@ -72,7 +73,7 @@ export function ForgotPasswordPage() {
         <form onSubmit={onSubmit} noValidate className="panel auth-panel space-y-5 p-6 sm:p-8">
           <div>
             <p className="eyebrow">Account recovery</p>
-            <h1 className="brand-display mt-2 text-3xl font-semibold">Forgot password</h1>
+            <FollowHeading className="brand-display mt-2 text-3xl font-semibold">Forgot password</FollowHeading>
             <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
               Enter your email. If mail is connected on this install, a secure reset link arrives in your inbox.
             </p>

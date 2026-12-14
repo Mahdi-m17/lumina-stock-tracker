@@ -6,6 +6,13 @@ import { TradingProvider } from "@/components/TradingProvider";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SmartAlertEngine } from "@/components/SmartAlertEngine";
 import { NotificationCenter } from "@/components/NotificationCenter";
+import { GlassShatter } from "@/components/GlassShatter";
+import { Flashlight } from "@/components/Flashlight";
+import { PourScroll } from "@/components/PourScroll";
+import { PondRipple } from "@/components/PondRipple";
+import { PhotoTrail } from "@/components/PhotoTrail";
+import { SunsetScroll } from "@/components/SunsetScroll";
+import { LiquidGlass } from "@/components/LiquidGlass";
 import { CookieConsentProvider } from "@/components/CookieConsentProvider";
 import { COPYRIGHT_NOTICE, SITE_NAME, SITE_STATEMENT, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
@@ -44,6 +51,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   <CommandPalette />
                   <SmartAlertEngine />
                   <NotificationCenter />
+                  <GlassShatter />
+                  <Flashlight />
+                  <PourScroll />
+                  <PondRipple />
+                  <PhotoTrail />
+                  <SunsetScroll />
+                  <LiquidGlass />
                 </CookieConsentProvider>
               </WorkspaceProvider>
             </TradingProvider>

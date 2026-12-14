@@ -9,8 +9,10 @@ import { useAuth } from "@/components/AuthProvider";
 import { useTrading } from "@/components/TradingProvider";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { StatusChip } from "@/components/StatusChip";
+import { SilkHero } from "@/components/SilkHero";
 import { formatPercent, formatPrice } from "@/lib/format";
 import type { Quote } from "@/lib/types";
+import { FollowHeading } from "@/components/FollowHeading";
 
 function greeting() {
   const h = new Date().getHours();
@@ -64,13 +66,13 @@ export function HomeDesk() {
   return (
     <AppShell>
       <div className="page-shell py-4 sm:py-6">
-        <section className="home-hero">
+        <SilkHero className="home-hero">
           <div className="relative z-10 grid min-w-0 gap-5 px-5 py-6 sm:px-7 sm:py-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
               <p className="eyebrow">Your desk · @{user?.username}</p>
-              <h1 className="brand-display mt-2 text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.05]">
+              <FollowHeading className="brand-display mt-2 text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.05]">
                 {hello}, {first}.
-              </h1>
+              </FollowHeading>
               <p className="mt-3 max-w-xl text-sm text-[var(--muted)] sm:text-base">
                 Watchlist, alerts, and paper desk — pick up where you left off.
               </p>
@@ -102,7 +104,7 @@ export function HomeDesk() {
               />
             </div>
           </div>
-        </section>
+        </SilkHero>
 
         <div className="desk-stack mt-5">
           <div className="panel p-5 sm:p-6">

@@ -14,6 +14,7 @@ import { TipsStrip } from "@/components/TipsStrip";
 import { formatPercent, formatPrice, formatStockShares } from "@/lib/format";
 import { describeAlert, describeChannels } from "@/lib/stock-status";
 import type { DashboardLayout, DashboardWidgetId, Quote } from "@/lib/types";
+import { FollowHeading } from "@/components/FollowHeading";
 
 const ALL_WIDGETS: { id: DashboardWidgetId; label: string }[] = [
   { id: "portfolio", label: "Portfolio value" },
@@ -145,7 +146,7 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Dashboard</p>
-            <h1 className="brand-display mt-2 text-2xl font-semibold sm:text-3xl">Paper, lists, and alerts</h1>
+            <FollowHeading className="brand-display mt-2 text-2xl font-semibold sm:text-3xl">Paper, lists, and alerts</FollowHeading>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
